@@ -1,0 +1,58 @@
+# --- dependencies & build output ---
+node_modules/
+dist/
+.cache/
+
+# --- SillyTavern runtime data (chats, characters, personas, secrets) ---
+SillyTavern-8001/data/*
+!SillyTavern-8001/data/toondar/
+SillyTavern-8001/data/toondar/*
+!SillyTavern-8001/data/toondar/extensions/
+SillyTavern-8001/data/toondar/extensions/*
+!SillyTavern-8001/data/toondar/extensions/ai-response-pro/
+SillyTavern-8001/config.yaml
+SillyTavern-8001/backups/
+SillyTavern-8001/backup soraya 2026-11-26/
+SillyTavern-8001/public/chats/
+SillyTavern-8001/public/characters/
+SillyTavern-8001/public/user/
+SillyTavern-8001/public/settings.json
+SillyTavern-8001/public/themes/
+SillyTavern-8001/public/backgrounds/
+SillyTavern-8001/public/groups/
+SillyTavern-8001/public/group chats/
+SillyTavern-8001/public/worlds/
+SillyTavern-8001/public/QuickReplies/
+SillyTavern-8001/public/assets/
+SillyTavern-8001/public/movingUI/
+SillyTavern-8001/public/stats.json
+SillyTavern-8001/public/css/user.css
+SillyTavern-8001/public/css/bg_load.css
+SillyTavern-8001/uploads/
+SillyTavern-8001/vectors/
+SillyTavern-8001/thumbnails/
+SillyTavern-8001/certs/
+SillyTavern-8001/.vscode/
+SillyTavern-8001/.gemini/
+SillyTavern-8001/.claude/
+
+# --- secrets (never commit) ---
+secrets.json
+secrets.json.*
+cookie-secret.txt
+.env
+*.pem
+*.key
+
+# --- local junk / scratch ---
+*.zip
+*.log
+*.jsonl
+*.bak
+*.bak-*
+con
+.qoder-input-files/
+.qoder-input-images/
+.browser-screenshots/
+backup soraya-store 2026-12-08/
+.git-tmp-hold/

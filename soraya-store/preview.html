@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>پیش‌نمایش صندوقچه ثریا</title>
+    <link rel="stylesheet" href="./style.css">
+    <style>
+        html, body { height: 100%; }
+        body {
+            margin: 0;
+            display: grid;
+            place-items: center;
+            font-family: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+            color: #e9edf7;
+            background:
+                radial-gradient(900px 600px at 75% 0%, rgba(95, 211, 196, 0.12), transparent 60%),
+                radial-gradient(700px 500px at 10% 100%, rgba(232, 195, 122, 0.12), transparent 60%),
+                #060a12;
+        }
+        .preview-hint { text-align: center; display: grid; gap: 14px; justify-items: center; }
+        .preview-hint h1 { margin: 0; font-size: 22px; font-weight: 800; }
+        .preview-hint p { margin: 0; color: #8d97b2; font-size: 13px; }
+        .preview-hint button {
+            padding: 12px 26px;
+            border-radius: 999px;
+            border: 1px solid rgba(232, 195, 122, 0.45);
+            background: linear-gradient(135deg, #f3d79b, #e8c37a 45%, #c79a4d);
+            color: #1a1206;
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="preview-hint">
+        <h1>پیش‌نمایش صندوقچه ثریا</h1>
+        <p>داده‌های نمایشی — ایمپورت واقعی انجام نمی‌شود.</p>
+        <button type="button" id="open">باز کردن صندوقچه</button>
+    </div>
+
+    <script type="module">
+        import { createStore } from './ui.js';
+
+        const palette = [
+            ['#1b2a4a', '#e8c37a'], ['#2a1b3d', '#c9a0ff'], ['#123a36', '#5fd3c4'],
+            ['#3a2418', '#f0b27a'], ['#1f2d20', '#a8d08d'], ['#3a1b28', '#ff9fb2'],
+        ];
+
+        function avatar(name, index) {
+            const [a, b] = palette[index % palette.length];
+            const initial = (name || '?').trim().charAt(0);
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
+                <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="#05080f"/>
+                </linearGradient></defs>
+                <rect width="300" height="400" fill="url(#g)"/>
+                <circle cx="150" cy="150" r="74" fill="none" stroke="${b}" stroke-opacity=".55" stroke-width="2"/>
+                <circle cx="150" cy="150" r="96" fill="none" stroke="${b}" stroke-opacity=".22" stroke-width="1"/>
+                <text x="150" y="176" text-anchor="middle" font-family="Vazirmatn, Tahoma, sans-serif"
+                      font-size="82" font-weight="700" fill="${b}" fill-opacity=".9">${initial}</text>
+            </svg>`;
+            return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        }
+
+        const characters = [
+            { id: 'leila', name: 'لیلا', tagline: 'نگهبان سپیده', description: 'ستاره‌شناسی که در حاشیه‌ی کویر، رازهای آسمان را می‌خواند و از مسافران گم‌شده پذیرایی می‌کند.', creator: 'ثریا', version: '1.2.0', tags: ['فانتزی', 'درام', 'کویر'] },
+            { id: 'kian', name: 'کیان', tagline: 'دزد نقشه‌ها', description: 'نقشه‌بردار زیرک شهرهای شناور؛ هرجا گنجی باشد، ردّی از او هست.', creator: 'ثریا', version: '1.0.3', tags: ['ماجراجویی', 'طنز'] },
+            { id: 'noor', name: 'نور', tagline: 'کتابدار شب', description: 'کتابخانه‌ای بی‌پایان را اداره می‌کند که فقط بین دو نیمه‌شب باز می‌شود.', creator: 'آوا', version: '2.0.0', tags: ['معمایی', 'آرام'] },
+            { id: 'arash', name: 'آرش', tagline: 'کمان‌دار مرز', description: 'مرزبان کوهستان‌های شمالی؛ کم‌حرف، اما وقتی حرف می‌زند همه ساکت می‌شوند.', creator: 'آوا', version: '1.1.0', tags: ['حماسی'] },
+            { id: 'sahar', name: 'سحر', tagline: 'دختر مه', description: 'هر صبح پیش از آفتاب، مه را از خیابان‌ها جمع می‌کند و در شیشه‌ای نگه می‌دارد.', creator: 'ثریا', version: '0.9.0', tags: ['شهری', 'جادو'] },
+            { id: 'bijan', name: 'بیژن', tagline: 'مکانیک کشتی‌های بادی', description: 'در بندرگاه معلق کار می‌کند و به هر چیزی که پرواز کند اعتماد ندارد.', creator: 'رها', version: '1.4.2', tags: ['علمی‌تخیلی', 'طنز'] },
+        ].map((item, index) => ({ ...item, kind: 'character', file: `characters/${item.id}.png`, format: 'png', thumbnail: avatar(item.name, index), bytes: 240000 + index * 31111 }));
+
+        const worlds = [
+            { id: 'atlas', name: 'اطلس کویر', description: 'شهرهای کاروانی، چاه‌های ستاره‌ای و جاده‌های نمکی.', tags: ['کویر', 'فانتزی'], bytes: 18400 },
+            { id: 'orbital', name: 'بندرگاه مدار', description: 'ایستگاه‌های شناور و کشتی‌های بادی بین سیاره‌ای.', tags: ['علمی‌تخیلی'], bytes: 24100 },
+            { id: 'library', name: 'کتابخانه‌ی نیمه‌شب', description: 'طبقه‌های بی‌پایان، چراغ‌های کم‌سو و کتاب‌هایی که خودشان را می‌نویسند.', tags: ['معمایی'], bytes: 15200 },
+        ].map((item, index) => ({ ...item, kind: 'world', file: `worlds/${item.id}.json`, format: 'json', thumbnail: avatar(item.name, index + 2) }));
+
+        const catalog = { schema: 1, characters, worlds };
+        const catalogUrl = new URL('./preview-catalog.json', location.href).href;
+        const originalFetch = window.fetch;
+        window.fetch = (input, init) => {
+            if (String(input) === catalogUrl) {
+                return Promise.resolve(new Response(JSON.stringify(catalog), { headers: { 'Content-Type': 'application/json' } }));
+            }
+            return originalFetch(input, init);
+        };
+
+        const store = createStore({
+            catalogUrl,
+            theme: new URLSearchParams(location.search).get('theme') === 'dawn' ? 'dawn' : 'night',
+            onImport: async (item) => {
+                store.setBusy(item.id, true);
+                await new Promise((resolve) => setTimeout(resolve, 900));
+                store.setBusy(item.id, false);
+                store.toast(`«${item.name}» به SillyTavern اضافه شد (نمایشی)`, 'success');
+            },
+            sync: {
+                settings: {
+                    enabled: true,
+                    autoPush: true,
+                    endpoint: 'https://sync.example.ir',
+                    token: 'demo-token',
+                    user: 'default-user',
+                    deviceId: 'dev-a1b2c3',
+                },
+                onSave: () => {},
+                onPing: async () => ({ ok: true, bucket: 'sorayachat', user: 'default-user' }),
+                onSync: async (mode, onProgress) => {
+                    for (let step = 1; step <= 3; step++) {
+                        onProgress(step, 3, `چت نمونه ${step}`);
+                        await new Promise((resolve) => setTimeout(resolve, 120));
+                    }
+                    return { pushed: mode === 'pull' ? 0 : 2, pulled: mode === 'push' ? 0 : 1, conflicts: 0, skipped: 0, failed: 0, errors: [] };
+                },
+                stats: () => ({ chats: 3, lastSync: new Date().toISOString() }),
+            },
+        });
+
+        document.getElementById('open').addEventListener('click', () => store.open());
+        store.open();
+    </script>
+</body>
+</html>

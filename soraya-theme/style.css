@@ -1,0 +1,2552 @@
+/* ===== Soraya Theme — Emochi-inspired design language =====
+   Palette: pure-black canvas (#010101), purple brand accent (#c084fc) with dark ink,
+   translucent white borders/fills, pill buttons, dark message bubbles.
+   Base layout is LTR (sidebar on the left). Persian sets body[data-ton-dir="rtl"] and mirrors it.
+   Internal `ton-` selectors/IDs are preserved so index.js keeps working unchanged. */
+
+:root {
+    --tonSide: 250px;
+    --tonCP: 360px;
+    --tonBg: #010101;
+    --tonPanel: #0a0a0c;
+    --tonCard: #1b1b1f;
+    --tonHover: rgba(255, 255, 255, .05);
+    --tonActive: rgba(255, 255, 255, .10);
+    --tonText: #f1f1f1;
+    --tonMuted: #989cb4;
+    --tonAccent: #c084fc;
+    --tonAccentInk: #16081f;
+    --tonBorder: rgba(255, 255, 255, .09);
+    --tonRadius: 16px;
+}
+
+/* ---------- Persian font + automatic text direction ----------
+   Lives here (not in Custom CSS) so a stale browser tab saving settings can't erase it. */
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('/user/files/vazirmatn.ttf') format('truetype');
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+body.ton-layout,
+body.ton-layout textarea,
+body.ton-layout input,
+body.ton-layout select,
+body.ton-layout button,
+body.ton-layout .mes_text {
+    font-family: 'Vazirmatn', var(--mainFontFamily), sans-serif !important;
+}
+
+body.ton-layout #chat .mes_text,
+body.ton-layout #chat .mes_text p,
+body.ton-layout #chat .mes_text li,
+body.ton-layout #chat .mes_text blockquote,
+body.ton-layout #send_textarea {
+    unicode-bidi: plaintext !important;
+    text-align: start !important;
+}
+
+/* ---------- Re-layout SillyTavern around the sidebar ---------- */
+/* The blurred chat backdrop is scaled up and the parked character panel sits
+   off-screen, so without this the whole page gets a horizontal scrollbar. */
+html:has(body.ton-layout) {
+    overflow-x: hidden;
+}
+
+body.ton-layout {
+    --topBarBlockSize: 0px;
+}
+
+body.ton-layout #top-bar {
+    display: none !important;
+}
+
+body.ton-layout #top-settings-holder {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: var(--tonSide);
+    width: auto;
+    height: 0;
+}
+
+body.ton-layout #top-settings-holder > .drawer > .drawer-toggle {
+    display: none !important;
+}
+
+/* Regular drawers: centered floating panel over the main area */
+body.ton-layout .drawer-content:not(.fillLeft):not(.fillRight) {
+    top: 14px;
+    width: min(860px, calc(100vw - var(--tonSide) - 28px));
+    max-height: calc(100dvh - 28px);
+    border-radius: var(--tonRadius);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+}
+
+body.ton-layout #WorldInfo {
+    left: var(--tonSide);
+    right: 0;
+    margin: 0 auto;
+    width: min(1000px, calc(100vw - var(--tonSide) - 28px));
+}
+
+/* When the right nav drawer (.fillRight / #right-nav-panel) is open, shift the
+   World Info floating panel aside so the two drawers never overlap. */
+body.ton-layout.ton-rightnav-open #WorldInfo {
+    left: calc(var(--tonSide) + min(440px, calc(100vw - var(--tonSide))) + 16px);
+    margin-left: 0;
+    width: min(1000px, calc(100vw - var(--tonSide) - min(440px, calc(100vw - var(--tonSide))) - 44px));
+}
+
+body.ton-layout[data-ton-dir="rtl"] #WorldInfo {
+    right: var(--tonSide);
+    left: 0;
+}
+
+body.ton-layout[data-ton-dir="rtl"].ton-rightnav-open #WorldInfo {
+    right: calc(var(--tonSide) + min(440px, calc(100vw - var(--tonSide))) + 16px);
+    margin-right: 0;
+    width: min(1000px, calc(100vw - var(--tonSide) - min(440px, calc(100vw - var(--tonSide))) - 44px));
+}
+
+/* Character management slides out beside the sidebar; AI config on the far side */
+body.ton-layout .fillRight {
+    right: auto !important;
+    left: var(--tonSide) !important;
+    width: min(440px, calc(100vw - var(--tonSide))) !important;
+    border-radius: 0 var(--tonRadius) var(--tonRadius) 0;
+    box-shadow: 12px 0 40px rgba(0, 0, 0, .5);
+}
+
+body.ton-layout .fillLeft {
+    left: auto !important;
+    right: 0 !important;
+    width: min(440px, calc(100vw - var(--tonSide))) !important;
+    border-radius: var(--tonRadius) 0 0 var(--tonRadius);
+    box-shadow: -12px 0 40px rgba(0, 0, 0, .5);
+}
+
+/* Chat column fills the space beside the sidebar */
+body.ton-layout #sheld {
+    top: 0 !important;
+    left: var(--tonSide) !important;
+    right: 0 !important;
+    margin: 0 auto !important;
+    width: min(920px, calc(100vw - var(--tonSide) - 24px)) !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+}
+
+body.ton-layout.ton-content #sheld {
+    visibility: hidden;
+}
+
+/* In chat view the chat column sits between the character panel and the sidebar */
+body.ton-layout.ton-view-chat #sheld {
+    left: var(--tonSide) !important;
+    right: var(--tonCP) !important;
+    width: min(900px, calc(100vw - var(--tonSide) - var(--tonCP) - 32px)) !important;
+}
+
+/* ---------- Sidebar ---------- */
+#ton-side {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--tonSide);
+    background: var(--tonPanel);
+    border-right: 1px solid var(--tonBorder);
+    z-index: 3100;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 14px 14px;
+    box-sizing: border-box;
+    color: var(--tonText);
+    gap: 6px;
+}
+
+#ton-side .ton-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.35em;
+    font-weight: 800;
+    padding: 4px 10px 18px;
+    letter-spacing: .3px;
+}
+
+#ton-side .ton-logo {
+    display: block;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #161433;
+}
+
+#ton-side .ton-logo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#ton-side .ton-nav-main,
+#ton-side .ton-sub {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#ton-side .ton-nav {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 1.02em;
+    color: var(--tonText);
+    transition: background .15s;
+}
+
+#ton-side .ton-nav i.fa-fw {
+    font-size: 1.15em;
+    opacity: .9;
+    flex-shrink: 0;
+}
+
+#ton-side .ton-nav > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#ton-side .ton-nav:hover {
+    background: var(--tonHover);
+}
+
+#ton-side .ton-nav.active {
+    background: var(--tonActive);
+    font-weight: 700;
+}
+
+#ton-side .ton-sep {
+    height: 1px;
+    background: var(--tonBorder);
+    margin: 8px 10px;
+}
+
+#ton-side .ton-side-bottom {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#ton-side .ton-chev {
+    margin-inline-start: auto;
+    font-size: .75em;
+    transition: transform .2s;
+}
+
+#ton-side .ton-settings[data-open="true"] .ton-chev {
+    transform: rotate(180deg);
+}
+
+#ton-side .ton-sub {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .25s ease;
+    padding-inline-start: 10px;
+}
+
+#ton-side .ton-settings[data-open="true"] .ton-sub {
+    max-height: 400px;
+}
+
+#ton-side .ton-sub .ton-nav {
+    padding: 9px 16px;
+    font-size: .92em;
+    color: rgba(255, 255, 255, .75);
+}
+
+#ton-side .ton-profile {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 999px;
+    background: #fff;
+    color: #111;
+    cursor: pointer;
+}
+
+#ton-side .ton-profile:hover {
+    filter: brightness(.94);
+}
+
+#ton-side .ton-profile.active {
+    outline: 2px solid var(--tonAccent);
+}
+
+#ton-side .ton-profile-img {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #ddd;
+}
+
+#ton-side .ton-profile-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+    min-width: 0;
+}
+
+#ton-side .ton-profile-text b {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#ton-side .ton-profile-text small {
+    color: #666;
+}
+
+/* ---------- Explore page ---------- */
+#ton-explore {
+    position: fixed;
+    top: 0;
+    left: var(--tonSide);
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    overflow-y: auto;
+    background: var(--tonBg);
+    color: var(--tonText);
+    padding: 0 0 40px;
+    box-sizing: border-box;
+}
+
+body.ton-view-chat #ton-explore {
+    display: none;
+}
+
+.ton-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 230px;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 75% 40%, rgba(192, 132, 252, .28), transparent 55%),
+        linear-gradient(270deg, #2a1244 0%, #140a22 55%, #010101 100%);
+    border-bottom: 1px solid var(--tonBorder);
+}
+
+.ton-hero-text {
+    position: relative;
+    z-index: 2;
+    padding: 36px 48px;
+    max-width: 560px;
+}
+
+.ton-hero h1 {
+    margin: 0 0 10px;
+    font-size: 2.1em;
+    font-weight: 800;
+    color: var(--tonAccent);
+}
+
+.ton-hero p {
+    margin: 0 0 20px;
+    font-size: 1.08em;
+    color: #d8d0e6;
+}
+
+.ton-hero-btn {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 22px;
+    border-radius: 999px;
+    background: var(--tonAccent);
+    color: var(--tonAccentInk);
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.ton-hero-btn:hover {
+    filter: brightness(1.08);
+}
+
+.ton-hero-pic {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 46%;
+    background-size: cover;
+    background-position: center 20%;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 55%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 55%);
+    opacity: .85;
+}
+
+.ton-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 28px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: linear-gradient(var(--tonBg) 80%, transparent);
+}
+
+.ton-chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    flex: 1;
+    scrollbar-width: none;
+}
+
+.ton-chip {
+    all: unset;
+    white-space: nowrap;
+    padding: 9px 18px;
+    border-radius: 999px;
+    color: var(--tonMuted);
+    cursor: pointer;
+    font-size: .98em;
+    transition: background .15s, color .15s;
+}
+
+.ton-chip:hover {
+    color: var(--tonText);
+}
+
+.ton-chip.active {
+    background: var(--tonActive);
+    color: var(--tonText);
+    font-weight: 700;
+}
+
+.ton-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--tonCard);
+    border: 1px solid var(--tonBorder);
+    min-width: 260px;
+    color: var(--tonMuted);
+}
+
+.ton-search input {
+    all: unset;
+    flex: 1;
+    color: var(--tonText);
+    font-family: inherit;
+}
+
+.ton-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 16px;
+    padding: 6px 28px;
+}
+
+.ton-card {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--tonRadius);
+    overflow: hidden;
+    background: var(--tonCard);
+    cursor: pointer;
+    outline: none;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.ton-card:hover,
+.ton-card:focus-visible {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, .55);
+}
+
+.ton-card img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+}
+
+.ton-card-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, .92) 0%, rgba(0, 0, 0, .55) 38%, transparent 65%);
+}
+
+.ton-card-body {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 14px;
+    color: #fff;
+}
+
+.ton-card-meta {
+    font-size: .82em;
+    color: #d8d8de;
+    margin-bottom: 4px;
+}
+
+.ton-card h3 {
+    margin: 0 0 4px;
+    font-size: 1.2em;
+    font-weight: 800;
+    color: #fff;
+}
+
+.ton-card h3,
+.ton-card p,
+.ton-hero h1,
+.ton-hero p {
+    unicode-bidi: plaintext;
+    text-align: start;
+}
+
+.ton-card p {
+    margin: 0 0 10px;
+    font-size: .88em;
+    line-height: 1.55;
+    color: #c8c8d0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.ton-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ton-tag {
+    font-size: .76em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+    color: #eee;
+}
+
+.ton-card-new {
+    display: grid;
+    place-items: center;
+    border: 2px dashed rgba(255, 255, 255, .16);
+    background: transparent;
+}
+
+.ton-new-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: var(--tonMuted);
+}
+
+.ton-new-inner i {
+    font-size: 2em;
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--tonCard);
+    color: var(--tonAccent);
+}
+
+.ton-card-new:hover .ton-new-inner {
+    color: var(--tonText);
+}
+
+.ton-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--tonMuted);
+    padding: 30px;
+}
+
+/* ---------- Sidebar: recent chats ---------- */
+#ton-side .ton-chats-head {
+    padding: 14px 16px 6px;
+    font-weight: 700;
+    color: var(--tonMuted);
+    font-size: .92em;
+}
+
+#ton-side .ton-chats {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    scrollbar-width: thin;
+}
+
+#ton-side .ton-chat-item {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    color: var(--tonText);
+}
+
+#ton-side .ton-chat-item:hover {
+    background: var(--tonHover);
+}
+
+#ton-side .ton-chat-item.active {
+    background: var(--tonActive);
+    font-weight: 700;
+}
+
+#ton-side .ton-chat-item img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 15%;
+    flex-shrink: 0;
+}
+
+#ton-side .ton-chat-item span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#ton-side .ton-chats-empty {
+    padding: 6px 16px;
+    color: var(--tonMuted);
+    font-size: .88em;
+}
+
+#ton-side .ton-side-bottom {
+    margin-top: 8px;
+}
+
+/* ---------- Chat view: blurred character backdrop ---------- */
+#ton-chatbg {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background-color: var(--tonBg);
+    background-size: cover;
+    background-position: center;
+    filter: blur(60px) brightness(.22) saturate(1.1);
+    transform: scale(1.2);
+    pointer-events: none;
+}
+
+body.ton-content #ton-chatbg {
+    display: none;
+}
+
+body.ton-layout #bg1,
+body.ton-layout #bg_custom {
+    display: none !important;
+}
+
+body.ton-layout {
+    background: var(--tonBg) !important;
+}
+
+/* ---------- Chat view: character panel ---------- */
+#ton-charpanel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: var(--tonCP);
+    z-index: 35;
+    background: var(--tonPanel);
+    display: flex;
+    flex-direction: column;
+    color: var(--tonText);
+    border-left: 1px solid var(--tonBorder);
+}
+
+body.ton-content #ton-charpanel {
+    display: none;
+}
+
+#ton-charpanel .ton-cp-pic {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background-size: cover;
+    background-position: center 15%;
+}
+
+#ton-charpanel .ton-cp-pic::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 45%;
+    background: linear-gradient(to bottom, transparent, var(--tonPanel));
+    pointer-events: none;
+}
+
+#ton-charpanel .ton-cp-fav {
+    all: unset;
+    position: absolute;
+    z-index: 2;
+    bottom: 14px;
+    left: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(20, 20, 24, .85);
+    border: 1px solid var(--tonBorder);
+    color: #fff;
+    cursor: pointer;
+    font-size: .95em;
+}
+
+#ton-charpanel .ton-cp-fav:hover {
+    background: rgba(40, 40, 46, .95);
+}
+
+#ton-charpanel .ton-cp-fav.on i {
+    color: #ff4d5e;
+}
+
+/* Show/hide character panel */
+#ton-cp-toggle {
+    all: unset;
+    position: fixed;
+    z-index: 36;
+    top: 16px;
+    right: calc(var(--tonCP) + 16px);
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(27, 27, 31, .9);
+    border: 1px solid var(--tonBorder);
+    color: #ddd;
+    cursor: pointer;
+}
+
+#ton-cp-toggle:hover {
+    background: #26262b;
+}
+
+body.ton-content #ton-cp-toggle {
+    display: none;
+}
+
+body.ton-cp-hidden {
+    --tonCP: 0px;
+}
+
+body.ton-cp-hidden #ton-charpanel {
+    display: none;
+}
+
+#ton-charpanel .ton-cp-info {
+    padding: 4px 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#ton-charpanel .ton-cp-name {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.6em;
+    font-weight: 800;
+    cursor: pointer;
+    align-self: flex-start;
+}
+
+#ton-charpanel .ton-cp-name i {
+    font-size: .6em;
+    opacity: .7;
+}
+
+#ton-charpanel .ton-cp-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#ton-charpanel .ton-cp-tags .ton-tag {
+    background: transparent;
+    border: 1px solid var(--tonBorder);
+    color: rgba(255, 255, 255, .75);
+}
+
+#ton-charpanel .ton-cp-desc {
+    margin: 0;
+    color: var(--tonMuted);
+    font-size: .9em;
+    line-height: 1.7;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    unicode-bidi: plaintext;
+    text-align: start;
+}
+
+#ton-charpanel .ton-cp-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+    padding: 6px 0;
+}
+
+#ton-charpanel .ton-cp-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+#ton-charpanel .ton-cp-stats > div + div {
+    border-inline-start: 1px solid var(--tonBorder);
+}
+
+#ton-charpanel .ton-cp-stats b {
+    font-size: 1.25em;
+}
+
+#ton-charpanel .ton-cp-stats small {
+    color: var(--tonMuted);
+    font-size: .78em;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+#ton-charpanel .ton-cp-actions {
+    display: flex;
+    gap: 10px;
+}
+
+#ton-charpanel .ton-cp-actions button,
+#ton-actions button {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--tonCard);
+    border: 1px solid var(--tonBorder);
+    color: var(--tonText);
+    cursor: pointer;
+    font-size: .95em;
+}
+
+#ton-charpanel .ton-cp-actions button {
+    flex: 1;
+}
+
+#ton-charpanel .ton-cp-actions button:hover,
+#ton-actions button:hover {
+    background: #26262b;
+}
+
+#ton-actions button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+#ton-typing {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: var(--tonCard);
+    border: 1px solid var(--tonBorder);
+    color: #d4d4db;
+    font-size: .95em;
+}
+
+#ton-actions.replying #ton-typing {
+    display: inline-flex;
+}
+
+#ton-actions.replying .ton-pills,
+#ton-actions.replying .ton-mestools {
+    display: none !important;
+}
+
+.ton-typing-dots {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.ton-typing-dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--tonAccent);
+    opacity: .35;
+    animation: ton-typing-dot 1.1s infinite ease-in-out;
+}
+
+.ton-typing-dots i:nth-child(2) { animation-delay: .15s; }
+.ton-typing-dots i:nth-child(3) { animation-delay: .3s; }
+
+@keyframes ton-typing-dot {
+    0%, 80%, 100% { opacity: .25; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-3px); }
+}
+
+body.reduced-motion .ton-typing-dots i {
+    animation: none;
+    opacity: .8;
+}
+
+/* ---------- Chat view: messages ---------- */
+body.ton-layout #chat {
+    background: transparent !important;
+    padding: 18px 6px 6px;
+    scrollbar-width: thin;
+}
+
+body.ton-layout #chat .mes {
+    position: relative;
+    background: rgba(27, 27, 31, .92) !important;
+    border: 1px solid var(--tonBorder) !important;
+    border-radius: 18px;
+    padding: 16px 22px !important;
+    margin: 0 0 12px !important;
+    box-shadow: none !important;
+}
+
+/* Keep the swipe arrows in the card's bottom padding, off the last lines of text */
+body.ton-layout #chat .mes.last_mes {
+    padding-bottom: 54px !important;
+}
+
+body.ton-layout #chat .mes .mesAvatarWrapper {
+    display: none !important;
+}
+
+body.ton-layout #chat .mes .name_text,
+body.ton-layout #chat .mes .timestamp,
+body.ton-layout #chat .mes .timestamp-icon,
+body.ton-layout #chat .mes .mes_ghost {
+    display: none !important;
+}
+
+body.ton-layout #chat .mes .ch_name {
+    min-height: 0;
+    height: 0;
+    overflow: visible;
+    position: relative;
+}
+
+/* Message toolbar: bottom corner of the card (where RTL text leaves space), on hover only */
+body.ton-layout #chat .mes .ch_name {
+    position: static;
+}
+
+body.ton-layout #chat .mes .mes_buttons {
+    position: absolute;
+    bottom: 8px;
+    left: auto;
+    right: 14px;
+    top: auto;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s;
+    background: var(--tonCard);
+    border: 1px solid var(--tonBorder);
+    border-radius: 999px;
+    padding: 2px 8px;
+    z-index: 2;
+}
+
+body.ton-layout #chat .mes:hover .mes_buttons {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* The last message's toolbar is shown in the row under the chat instead */
+body.ton-layout #chat .mes.last_mes .mes_buttons {
+    display: none !important;
+}
+
+body.ton-layout #chat .mes .mes_text {
+    font-size: 1.06em;
+    line-height: 1.95;
+    color: #d4d4db;
+    padding-top: 0;
+}
+
+body.ton-layout #chat .mes .mes_text em,
+body.ton-layout #chat .mes .mes_text i {
+    font-style: normal;
+    color: #a8a8b2;
+}
+
+body.ton-layout #chat .mes .mes_text q {
+    color: #fff;
+    font-weight: 700;
+}
+
+/* User message: dark bar with a trailing quote glyph, like the Emochi chat */
+body.ton-layout #chat .mes[is_user="true"] {
+    background: rgba(255, 255, 255, .05) !important;
+    width: fit-content;
+    max-width: 78%;
+    margin-inline-start: auto !important;
+    border-radius: 18px 18px 6px 18px;
+}
+
+body.ton-layout #chat .mes[is_user="true"] .mes_text {
+    color: #f1f1f1;
+    font-size: .98em;
+}
+
+body.ton-layout #chat .mes[is_user="true"]::after {
+    content: '\201D';
+    position: absolute;
+    inset-inline-end: 16px;
+    bottom: 4px;
+    font-size: 2.4em;
+    line-height: 1;
+    color: rgba(255, 255, 255, .12);
+    pointer-events: none;
+}
+
+/* Paragraph spacing + per-paragraph tools, like the reference */
+body.ton-layout #chat .mes .mes_text p {
+    margin: 0 0 14px;
+}
+
+body.ton-layout #chat .mes .mes_text p:last-child {
+    margin-bottom: 0;
+}
+
+.ton-ptools {
+    display: inline-flex;
+    gap: 6px;
+    margin-inline-end: 10px;
+    vertical-align: 2px;
+    user-select: none;
+}
+
+.ton-ptools button {
+    all: unset;
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 20px;
+    border-radius: 6px;
+    border: 1px solid var(--tonBorder);
+    color: #8c8c96;
+    font-size: .72em;
+    cursor: pointer;
+    font-weight: 400;
+}
+
+.ton-ptools button:hover {
+    color: var(--tonAccent);
+    border-color: rgba(192, 132, 252, .55);
+}
+
+.ton-membar {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+body.ton-layout[data-ton-dir="rtl"] .ton-membar {
+    justify-content: flex-start;
+}
+
+.ton-membtn {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--tonBorder);
+    color: #8c8c96;
+    font-size: 12px;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.ton-membtn:hover {
+    color: var(--tonAccent);
+    border-color: rgba(192, 132, 252, .55);
+}
+
+.soraya-hide-persona-desc {
+    display: none !important;
+}
+
+#soraya-persona-fields .soraya-persona-label {
+    margin: 14px 0 6px;
+}
+
+#soraya-persona-fields .soraya-persona-field {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 0;
+}
+
+body.ton-layout #chat .mes .swipe_left,
+body.ton-layout #chat .mes .swipe_right {
+    opacity: .5;
+}
+
+/* Regenerate / continue pills under the last reply */
+#ton-actions {
+    display: none;
+    gap: 10px;
+    padding: 0 8px 10px;
+}
+
+#ton-actions.show {
+    display: flex;
+    align-items: center;
+}
+
+#ton-actions .ton-pills {
+    display: flex;
+    gap: 10px;
+}
+
+#ton-actions .ton-mestools {
+    margin-inline-start: auto;
+    display: flex;
+    gap: 2px;
+    padding: 4px 6px;
+    border-radius: 999px;
+    background: rgba(27, 27, 31, .9);
+    border: 1px solid var(--tonBorder);
+}
+
+#ton-actions .ton-mestools:empty {
+    display: none;
+}
+
+#ton-actions .ton-mestools .ton-mestool {
+    all: unset;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #9a9aa3;
+    cursor: pointer;
+    font-size: .9em;
+}
+
+#ton-actions .ton-mestools .ton-mestool:hover {
+    background: #26262b;
+    color: var(--tonAccent);
+}
+
+body.ton-content #ton-actions {
+    display: none;
+}
+
+/* Input: floating rounded pill */
+body.ton-layout #form_sheld {
+    background: transparent !important;
+    padding: 0 6px 14px;
+}
+
+body.ton-layout #send_form {
+    background: rgba(27, 27, 31, .95) !important;
+    border: 1px solid var(--tonBorder) !important;
+    border-radius: 28px !important;
+    padding: 6px 10px !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+    backdrop-filter: none;
+}
+
+body.ton-layout #send_textarea {
+    background: transparent !important;
+    padding: 10px 6px !important;
+    color: var(--tonText) !important;
+}
+
+/* ---------- RTL mode (Persian / Arabic / Hebrew UI) ----------
+   Follows SillyTavern's selected language via body[data-ton-dir]. The base layout above is LTR;
+   when the UI language is RTL (e.g. fa), mirror the sidebar to the right and the char panel to the left. */
+body.ton-layout[data-ton-dir="rtl"] #top-settings-holder {
+    right: var(--tonSide);
+    left: 0;
+}
+
+body.ton-layout[data-ton-dir="rtl"] #WorldInfo {
+    right: var(--tonSide);
+    left: 0;
+}
+
+body.ton-layout[data-ton-dir="rtl"] .fillRight {
+    right: var(--tonSide) !important;
+    left: auto !important;
+    border-radius: var(--tonRadius) 0 0 var(--tonRadius);
+    box-shadow: -12px 0 40px rgba(0, 0, 0, .5);
+}
+
+body.ton-layout[data-ton-dir="rtl"] .fillLeft {
+    left: 0 !important;
+    right: auto !important;
+    border-radius: 0 var(--tonRadius) var(--tonRadius) 0;
+    box-shadow: 12px 0 40px rgba(0, 0, 0, .5);
+}
+
+body.ton-layout[data-ton-dir="rtl"] #sheld {
+    left: 0 !important;
+    right: var(--tonSide) !important;
+}
+
+body.ton-layout[data-ton-dir="rtl"].ton-view-chat #sheld {
+    left: var(--tonCP) !important;
+    right: var(--tonSide) !important;
+}
+
+body.ton-layout[data-ton-dir="rtl"] #ton-side {
+    left: auto;
+    right: 0;
+    border-right: none;
+    border-left: 1px solid var(--tonBorder);
+}
+
+body.ton-layout[data-ton-dir="rtl"] #ton-explore {
+    left: 0;
+    right: var(--tonSide);
+}
+
+body.ton-layout[data-ton-dir="rtl"] .ton-hero {
+    background:
+        radial-gradient(circle at 25% 40%, rgba(192, 132, 252, .28), transparent 55%),
+        linear-gradient(90deg, #2a1244 0%, #140a22 55%, #010101 100%);
+}
+
+body.ton-layout[data-ton-dir="rtl"] .ton-hero-pic {
+    inset: 0 auto 0 0;
+    -webkit-mask-image: linear-gradient(to left, transparent 0%, #000 55%);
+    mask-image: linear-gradient(to left, transparent 0%, #000 55%);
+}
+
+body.ton-layout[data-ton-dir="rtl"] #ton-charpanel .ton-cp-name i {
+    transform: scaleX(-1);
+}
+
+body.ton-layout[data-ton-dir="rtl"] #chat .mes .mes_buttons {
+    left: 14px;
+    right: auto;
+}
+
+/* CharMemory right-anchored drawers/toggle: keep them beside the sidebar
+   (which owns the right edge in RTL) instead of sliding under it. */
+body.ton-layout[data-ton-dir="rtl"] .charMemory_injectionDrawer,
+body.ton-layout[data-ton-dir="rtl"] .charMemory_logDrawer,
+body.ton-layout[data-ton-dir="rtl"] .charMemory_drawerToggle {
+    right: var(--tonSide) !important;
+}
+
+body.ton-layout[data-ton-dir="rtl"] #ton-charpanel {
+    right: auto;
+    left: 0;
+    border-left: none;
+    border-right: 1px solid var(--tonBorder);
+}
+
+body.ton-layout[data-ton-dir="rtl"] #ton-cp-toggle {
+    right: auto;
+    left: calc(var(--tonCP) + 16px);
+}
+
+body.ton-layout[data-ton-dir="rtl"] #chat .mes[is_user="true"] {
+    margin-inline-start: 0 !important;
+    margin-inline-end: auto !important;
+}
+
+/* ---------- Recent chats view (separate from the character grid) ---------- */
+#soraya-recent {
+    display: none;
+    padding: 6px 28px 40px;
+}
+
+#soraya-recent .soraya-recent-title {
+    margin: 18px 4px 14px;
+    font-size: 1.25em;
+    font-weight: 800;
+}
+
+#soraya-recent .soraya-recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.ton-layout.ton-view-recent #soraya-recent {
+    display: block;
+}
+
+body.ton-layout.ton-view-recent .ton-hero,
+body.ton-layout.ton-view-recent .ton-toolbar,
+body.ton-layout.ton-view-recent .ton-grid {
+    display: none !important;
+}
+
+.soraya-recent-item {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border-radius: var(--tonRadius);
+    background: var(--tonCard);
+    border: 1px solid var(--tonBorder);
+    cursor: pointer;
+    color: var(--tonText);
+    transition: background .15s;
+}
+
+.soraya-recent-item:hover {
+    background: #26262b;
+}
+
+.soraya-recent-item img {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    object-fit: cover;
+    object-position: center 15%;
+    flex-shrink: 0;
+}
+
+.soraya-recent-body {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: start;
+}
+
+.soraya-recent-body b {
+    font-size: 1.05em;
+}
+
+.soraya-recent-body small {
+    color: var(--tonMuted);
+    font-size: .86em;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.soraya-recent-item .soraya-recent-date {
+    flex-shrink: 0;
+    font-size: .82em;
+    color: var(--tonMuted);
+}
+
+/* ---------- Medium screens: character panel becomes a slide-over ---------- */
+@media (max-width: 1300px) {
+    :root {
+        --tonCP: 0px;
+    }
+
+    /* Keep the panel available at every width: it overlays the chat instead of vanishing. */
+    body.ton-view-chat #ton-charpanel {
+        width: min(380px, 86vw);
+        display: flex !important;
+        transform: translateX(100%);
+        transition: transform .28s ease;
+        box-shadow: -16px 0 50px rgba(0, 0, 0, .55);
+        z-index: 3200;
+    }
+
+    body.ton-view-chat:not(.ton-cp-hidden) #ton-charpanel {
+        transform: translateX(0);
+    }
+
+    body.ton-view-chat:not(.ton-cp-hidden) #ton-cp-toggle {
+        right: calc(min(380px, 86vw) + 12px);
+        z-index: 3210;
+    }
+
+    /* RTL: the panel docks on the left edge, so it slides out to the left. */
+    body.ton-layout[data-ton-dir="rtl"].ton-view-chat #ton-charpanel {
+        transform: translateX(-100%);
+        box-shadow: 16px 0 50px rgba(0, 0, 0, .55);
+    }
+
+    body.ton-layout[data-ton-dir="rtl"].ton-view-chat:not(.ton-cp-hidden) #ton-charpanel {
+        transform: translateX(0);
+    }
+
+    body.ton-layout[data-ton-dir="rtl"].ton-view-chat:not(.ton-cp-hidden) #ton-cp-toggle {
+        right: auto;
+        left: calc(min(380px, 86vw) + 12px);
+    }
+
+    body.ton-view-chat:not(.ton-cp-hidden) #ton-cp-backdrop {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    #ton-chatbg {
+        filter: blur(55px) brightness(.2) saturate(1.1);
+    }
+}
+
+/* ---------- Narrow screens: icon-only sidebar ---------- */
+@media (max-width: 1000px) {
+    :root {
+        --tonSide: 72px;
+    }
+
+    #ton-side {
+        padding: 14px 8px;
+    }
+
+    #ton-side .ton-brand > span:last-child,
+    #ton-side .ton-nav span,
+    #ton-side .ton-chev,
+    #ton-side .ton-profile-text,
+    #ton-side .ton-chat-item span,
+    #ton-side .ton-chats-head,
+    #ton-side .ton-chats-empty {
+        display: none;
+    }
+
+    #ton-side .ton-chat-item {
+        justify-content: center;
+        padding: 6px 0;
+    }
+
+    #ton-side .ton-brand {
+        justify-content: center;
+        padding: 4px 0 14px;
+    }
+
+    #ton-side .ton-nav,
+    #ton-side .ton-profile {
+        justify-content: center;
+        padding: 12px 0;
+    }
+
+    #ton-side .ton-sub {
+        padding: 0;
+    }
+
+    .ton-hero-text {
+        padding: 26px 22px;
+    }
+
+    .ton-hero-pic {
+        display: none;
+    }
+
+    .ton-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 16px 14px 10px;
+    }
+
+    .ton-search {
+        min-width: 0;
+    }
+
+    .ton-grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        padding: 6px 14px;
+        gap: 10px;
+    }
+}
+
+/* Extra destinations are only shown inside the mobile More panel. */
+#ton-side [data-mobile-only] {
+    display: none;
+}
+
+/* ---------- SillyTavern's mobile stylesheet takes over at 1000px ----------
+   From 1000px down SillyTavern pins <body> with position:fixed and forces the chat
+   column, drawers and side panels to full width with !important. <html> carries a
+   transform, so every position:fixed layer resolves against it, and once <body>
+   leaves the flow that box collapses to zero height — the whole theme disappears.
+   Give the root a real viewport height and take the layout back. */
+@media (min-width: 701px) and (max-width: 1000px) {
+    html:has(body.ton-layout) {
+        height: 100%;
+        height: 100dvh;
+        overflow-x: hidden;
+    }
+
+    body.ton-layout {
+        overflow-x: hidden;
+        touch-action: auto;
+    }
+
+    #ton-explore,
+    #ton-profile,
+    #ton-settings,
+    #ton-store {
+        touch-action: pan-y;
+    }
+
+    /* Floating drawers stay inside the content area instead of spanning the window. */
+    body.ton-layout .drawer-content:not(.fillLeft):not(.fillRight):not(.maximized) {
+        position: absolute !important;
+        top: 14px !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: min(860px, calc(100% - 28px)) !important;
+        min-width: 0 !important;
+        max-width: calc(100% - 28px) !important;
+        max-height: calc(100dvh - 28px) !important;
+        margin: 0 auto !important;
+    }
+
+    /* Side panels keep docking beside the sidebar and on the far edge. */
+    body.ton-layout #right-nav-panel:not(.maximized),
+    body.ton-layout .fillRight:not(.maximized) {
+        position: fixed !important;
+        top: 0 !important;
+        left: var(--tonSide) !important;
+        right: auto !important;
+        width: min(440px, calc(100vw - var(--tonSide))) !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        margin: 0 !important;
+    }
+
+    body.ton-layout #left-nav-panel:not(.maximized),
+    body.ton-layout .fillLeft:not(.maximized) {
+        position: fixed !important;
+        top: 0 !important;
+        left: auto !important;
+        right: 0 !important;
+        width: min(440px, calc(100vw - var(--tonSide))) !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        margin: 0 !important;
+    }
+
+    body.ton-layout[data-ton-dir="rtl"] #right-nav-panel:not(.maximized),
+    body.ton-layout[data-ton-dir="rtl"] .fillRight:not(.maximized) {
+        left: auto !important;
+        right: var(--tonSide) !important;
+    }
+
+    body.ton-layout[data-ton-dir="rtl"] #left-nav-panel:not(.maximized),
+    body.ton-layout[data-ton-dir="rtl"] .fillLeft:not(.maximized) {
+        left: 0 !important;
+        right: auto !important;
+    }
+}
+
+/* ---------- Phones: bottom navigation + full-width content ---------- */
+@media (max-width: 700px) {
+    :root {
+        --tonSide: 0px;
+        --tonCP: 0px;
+        --tonMobileNav: calc(68px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* SillyTavern fixes <body> on phones; give the transformed root a real viewport height. */
+    html:has(body.ton-layout) {
+        height: 100%;
+        height: 100dvh;
+        overflow-x: hidden;
+    }
+
+    body.ton-layout {
+        overflow-x: hidden;
+        touch-action: auto;
+    }
+
+    /* The main content owns the screen; the bottom bar never covers it. */
+    #ton-explore {
+        left: 0;
+        right: 0;
+        bottom: var(--tonMobileNav);
+        max-width: 100vw;
+        padding-bottom: 24px;
+        overscroll-behavior-y: contain;
+        touch-action: pan-y;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.ton-layout #sheld,
+    body.ton-layout.ton-view-chat #sheld,
+    body.ton-layout[data-ton-dir="rtl"] #sheld,
+    body.ton-layout[data-ton-dir="rtl"].ton-view-chat #sheld {
+        top: env(safe-area-inset-top, 0px) !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        max-width: 100vw;
+        height: calc(100dvh - var(--tonMobileNav) - env(safe-area-inset-top, 0px)) !important;
+        max-height: calc(100dvh - var(--tonMobileNav) - env(safe-area-inset-top, 0px)) !important;
+    }
+
+    body.ton-layout #top-settings-holder,
+    body.ton-layout[data-ton-dir="rtl"] #top-settings-holder {
+        left: 0;
+        right: 0;
+        width: 100%;
+    }
+
+    body.ton-layout .drawer-content:not(.fillLeft):not(.fillRight),
+    body.ton-layout .fillRight,
+    body.ton-layout .fillLeft,
+    body.ton-layout[data-ton-dir="rtl"] .fillRight,
+    body.ton-layout[data-ton-dir="rtl"] .fillLeft,
+    body.ton-layout #WorldInfo,
+    body.ton-layout[data-ton-dir="rtl"] #WorldInfo {
+        top: 0;
+        bottom: var(--tonMobileNav);
+        left: 0 !important;
+        right: 0 !important;
+        width: 100vw !important;
+        max-width: 100vw;
+        height: calc(100dvh - var(--tonMobileNav)) !important;
+        max-height: calc(100dvh - var(--tonMobileNav)) !important;
+        margin: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    /* Mobile: drawers stack full-width; no side offset when nav is open */
+    body.ton-layout.ton-rightnav-open #WorldInfo,
+    body.ton-layout[data-ton-dir="rtl"].ton-rightnav-open #WorldInfo {
+        left: 0 !important;
+        right: 0 !important;
+        width: 100vw !important;
+        margin: 0;
+    }
+
+    /* Mobile: the sidebar is a bottom bar; the right edge is free again */
+    body.ton-layout[data-ton-dir="rtl"] .charMemory_injectionDrawer,
+    body.ton-layout[data-ton-dir="rtl"] .charMemory_logDrawer,
+    body.ton-layout[data-ton-dir="rtl"] .charMemory_drawerToggle {
+        right: 0 !important;
+    }
+
+
+    /* Five equal destinations, with labels kept visible for easier tapping. */
+    #ton-side,
+    body.ton-layout[data-ton-dir="rtl"] #ton-side {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: var(--tonMobileNav);
+        flex-direction: row;
+        align-items: stretch;
+        gap: 0;
+        padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+        border: 0;
+        border-top: 1px solid var(--tonBorder);
+        background: rgba(10, 10, 12, .98);
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, .28);
+    }
+
+    #ton-side .ton-brand,
+    #ton-side .ton-sep,
+    #ton-side .ton-chats-head,
+    #ton-side .ton-chats,
+    #ton-side .ton-chats-empty,
+    #ton-side .ton-profile,
+    #ton-side .ton-chev {
+        display: none !important;
+    }
+
+    #ton-side .ton-nav-main {
+        display: flex;
+        flex: 1;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 0;
+        min-width: 0;
+    }
+
+    #ton-side .ton-nav-main > .ton-nav {
+        flex: 1 1 25%;
+    }
+
+    #ton-side .ton-nav-main [data-nav="personas"],
+    #ton-side .ton-nav-main [data-nav="worlds"] {
+        display: none !important;
+    }
+
+    #ton-side .ton-nav,
+    #ton-side .ton-sub .ton-nav {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-width: 0;
+        min-height: 56px;
+        padding: 5px 2px;
+        border-radius: 12px;
+        font-size: .7em;
+        line-height: 1.25;
+        text-align: center;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    #ton-side .ton-nav > span {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #ton-side .ton-nav i.fa-fw {
+        margin: 0;
+        font-size: 1.55em;
+    }
+
+    #ton-side .ton-nav.active {
+        color: var(--tonAccent);
+        background: var(--tonActive);
+    }
+
+    #ton-side .ton-side-bottom {
+        display: block;
+        flex: 0 0 20%;
+        width: 20%;
+        height: 100%;
+        margin: 0;
+    }
+
+    #ton-side .ton-settings,
+    #ton-side .ton-settings > .ton-nav {
+        width: 100%;
+        height: 100%;
+    }
+
+    /* Settings and secondary destinations open as a thumb-friendly sheet. */
+    #ton-side .ton-sub {
+        position: fixed;
+        right: 8px;
+        bottom: calc(var(--tonMobileNav) + 8px);
+        left: 8px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        max-height: 0;
+        padding: 0 8px;
+        overflow: hidden;
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(8px);
+        background: #141416;
+        border: 1px solid transparent;
+        border-radius: 20px;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, .55);
+        transition: max-height .2s ease, opacity .15s ease, transform .2s ease, padding .2s ease;
+    }
+
+    #ton-side .ton-settings[data-open="true"] .ton-sub {
+        max-height: min(60dvh, 430px);
+        padding: 8px;
+        overflow-y: auto;
+        visibility: visible;
+        touch-action: pan-y;
+        opacity: 1;
+        transform: translateY(0);
+        border-color: var(--tonBorder);
+    }
+
+    #ton-side .ton-sub .ton-nav,
+    #ton-side .ton-sub [data-mobile-only] {
+        display: flex;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 10px;
+        min-height: 50px;
+        padding: 10px 12px;
+        background: var(--tonCard);
+        border: 1px solid var(--tonBorder);
+        font-size: .82em;
+        text-align: start;
+    }
+
+    #ton-side .ton-sub .ton-nav i.fa-fw {
+        font-size: 1.15em;
+    }
+
+    /* Compact Explore hero and a two-column card grid. */
+    .ton-hero {
+        min-height: 170px;
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .ton-hero-text {
+        width: 100%;
+        max-width: none;
+        padding: 22px 16px 20px;
+    }
+
+    .ton-hero h1 {
+        margin-bottom: 8px;
+        font-size: 1.5em;
+        line-height: 1.5;
+    }
+
+    .ton-hero p {
+        margin-bottom: 16px;
+        font-size: .9em;
+        line-height: 1.8;
+    }
+
+    .ton-hero-btn {
+        max-width: 100%;
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 10px 18px;
+        touch-action: manipulation;
+    }
+
+    .ton-hero-btn span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .ton-toolbar {
+        gap: 8px;
+        padding: 12px 12px 8px;
+    }
+
+    .ton-search {
+        order: -1;
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 9px 14px;
+    }
+
+    .ton-search input {
+        width: 100%;
+        min-width: 0;
+        font-size: 16px;
+    }
+
+    .ton-chips {
+        width: 100%;
+        flex: none;
+        padding-bottom: 2px;
+    }
+
+    .ton-chip {
+        min-height: 40px;
+        box-sizing: border-box;
+        padding: 8px 14px;
+        font-size: .86em;
+        touch-action: manipulation;
+    }
+
+    .ton-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 6px 12px 18px;
+    }
+
+    .ton-card {
+        min-width: 0;
+        border-radius: 14px;
+    }
+
+    .ton-card-body {
+        padding: 10px;
+    }
+
+    .ton-card h3 {
+        font-size: 1em;
+        line-height: 1.5;
+    }
+
+    .ton-card-meta {
+        font-size: .72em;
+    }
+
+    .ton-card p {
+        margin-bottom: 0;
+        font-size: .76em;
+        line-height: 1.6;
+    }
+
+    .ton-card-tags {
+        display: none;
+    }
+
+    .ton-new-inner {
+        gap: 8px;
+        padding: 12px;
+        font-size: .85em;
+        text-align: center;
+    }
+
+    .ton-new-inner i {
+        width: 48px;
+        height: 48px;
+        font-size: 1.5em;
+    }
+
+    #soraya-recent {
+        padding: 4px 12px 24px;
+    }
+
+    #soraya-recent .soraya-recent-title {
+        margin: 14px 2px 12px;
+        font-size: 1.15em;
+    }
+
+    .soraya-recent-item {
+        gap: 10px;
+        min-height: 68px;
+        padding: 9px 10px;
+        border-radius: 14px;
+        touch-action: manipulation;
+    }
+
+    .soraya-recent-item img {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+    }
+
+    .soraya-recent-body b {
+        font-size: .95em;
+    }
+
+    .soraya-recent-body small,
+    .soraya-recent-item .soraya-recent-date {
+        font-size: .75em;
+    }
+
+    /* Chat stays readable without hover, including message actions. */
+    #ton-chatbg {
+        filter: brightness(.25) saturate(1.05);
+        transform: none;
+    }
+
+    body.ton-layout #chat {
+        padding: 10px 8px 6px;
+        overscroll-behavior-y: contain;
+        touch-action: pan-y;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.ton-layout #chat .mes,
+    body.ton-layout #chat .mes.last_mes {
+        padding: 13px 14px 48px !important;
+        margin-bottom: 9px !important;
+        border-radius: 16px;
+    }
+
+    body.ton-layout #chat .mes[is_user="true"] {
+        max-width: 88%;
+        border-radius: 16px 16px 6px 16px;
+    }
+
+    body.ton-layout #chat .mes[is_user="true"]::after {
+        display: none;
+    }
+
+    body.ton-layout #chat .mes .mes_text,
+    body.ton-layout #chat .mes[is_user="true"] .mes_text {
+        font-size: .98em;
+        line-height: 1.9;
+        overflow-wrap: anywhere;
+    }
+
+    body.ton-layout #chat .mes .mes_text p {
+        margin-bottom: 12px;
+    }
+
+    body.ton-layout #chat .mes .mes_buttons {
+        left: auto;
+        right: 8px;
+        bottom: 6px;
+        max-width: calc(100% - 16px);
+        min-height: 36px;
+        box-sizing: border-box;
+        padding: 2px 5px;
+        overflow-x: auto;
+        opacity: 1;
+        pointer-events: auto;
+        scrollbar-width: none;
+    }
+
+    body.ton-layout[data-ton-dir="rtl"] #chat .mes .mes_buttons {
+        left: 8px;
+        right: auto;
+    }
+
+    body.ton-layout #chat .mes .mes_buttons .mes_button {
+        min-width: 32px;
+        min-height: 32px;
+    }
+
+    .ton-ptools button {
+        width: 30px;
+        height: 28px;
+    }
+
+    #ton-actions.show {
+        flex-wrap: wrap;
+        gap: 7px;
+        padding: 0 8px 8px;
+    }
+
+    #ton-actions .ton-pills {
+        flex: 1 1 100%;
+        gap: 8px;
+    }
+
+    #ton-actions .ton-pills button {
+        flex: 1;
+        min-height: 42px;
+        padding: 8px 12px;
+        touch-action: manipulation;
+    }
+
+    #ton-actions .ton-mestools {
+        flex: 1 1 100%;
+        max-width: 100%;
+        margin: 0;
+        padding: 3px 5px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    #ton-actions .ton-mestools .ton-mestool {
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+    }
+
+    #ton-typing {
+        max-width: 100%;
+        box-sizing: border-box;
+        font-size: .85em;
+    }
+
+    body.ton-layout #form_sheld {
+        padding: 0 8px 8px;
+    }
+
+    body.ton-layout #send_form {
+        padding: 4px 6px !important;
+        border-radius: 20px !important;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, .3);
+    }
+
+    body.ton-layout #send_textarea {
+        min-height: 44px;
+        max-height: 120px;
+        box-sizing: border-box;
+        padding: 9px 6px !important;
+        font-size: 16px !important;
+        line-height: 1.6;
+    }
+
+    body.ton-layout #send_but,
+    body.ton-layout #mes_stop {
+        min-width: 40px;
+        min-height: 40px;
+    }
+}
+
+@media (max-width: 360px) {
+    #ton-side .ton-nav {
+        font-size: .64em;
+    }
+
+    .ton-grid {
+        gap: 8px;
+        padding-inline: 9px;
+    }
+
+    .ton-card-body {
+        padding: 8px;
+    }
+
+    .soraya-recent-item .soraya-recent-date {
+        display: none;
+    }
+}
+
+@media (hover: none) {
+    .ton-card:hover,
+    .ton-card:focus-visible {
+        transform: none;
+        box-shadow: none;
+    }
+}
+
+/* ===== Character editor: fixed appearance for image generation ===== */
+#soraya-appearance-div {
+    margin-block: 10px;
+}
+
+#soraya-appearance-div h4 {
+    margin: 0 0 5px;
+    gap: 8px;
+}
+
+#soraya-appearance-div h4 + textarea {
+    margin-bottom: 10px;
+}
+
+#soraya-appearance-div textarea {
+    width: 100%;
+    resize: vertical;
+}
+
+body[data-ton-dir="rtl"] #soraya-appearance-div textarea {
+    direction: rtl;
+    text-align: right;
+}
+
+
+/* ===== Settings drawers, popups and form controls =====
+   SillyTavern's own panels (API, AI Response, Formatting, UI, Extensions,
+   World Info, character manager) ship with the stock blue/grey theme.
+   Re-skin them with the Soraya palette so the whole app matches. */
+
+body.ton-layout .drawer-content,
+body.ton-layout .popup,
+body.ton-layout .toast {
+    --SmartThemeBodyColor: var(--tonText);
+    --SmartThemeEmColor: var(--tonMuted);
+    --SmartThemeQuoteColor: var(--tonAccent);
+    --SmartThemeUnderlineColor: var(--tonAccent);
+    --SmartThemeBorderColor: var(--tonBorder);
+    --SmartThemeBlurTintColor: var(--tonPanel);
+    --SmartThemeShadowColor: rgba(0, 0, 0, .55);
+    --black30a: var(--tonCard);
+    --white30a: var(--tonActive);
+    color: var(--tonText);
+}
+
+body.ton-layout .drawer-content,
+body.ton-layout .popup {
+    background-color: var(--tonPanel);
+    border: 1px solid var(--tonBorder);
+}
+
+@media (min-width: 701px) {
+    body.ton-layout .drawer-content:not(.fillLeft):not(.fillRight) {
+        border-radius: var(--tonRadius);
+    }
+}
+
+/* Panel chrome */
+body.ton-layout .drawer-content .drawer-header,
+body.ton-layout .drawer-content .drag-grabber {
+    color: var(--tonMuted);
+    background: transparent;
+    border: 0;
+}
+
+body.ton-layout .drawer-content h3,
+body.ton-layout .popup h3 {
+    color: var(--tonText);
+    font-weight: 700;
+}
+
+body.ton-layout .drawer-content h4,
+body.ton-layout .popup h4 {
+    color: var(--tonMuted);
+    font-weight: 600;
+}
+
+body.ton-layout .drawer-content .toggle-description,
+body.ton-layout .drawer-content small,
+body.ton-layout .popup .toggle-description {
+    color: var(--tonMuted);
+}
+
+body.ton-layout .drawer-content .inline-drawer-toggle {
+    border-radius: 10px;
+    padding: 4px 8px;
+    transition: background-color .15s ease;
+}
+
+body.ton-layout .drawer-content .inline-drawer-toggle:hover {
+    background-color: var(--tonHover);
+}
+
+body.ton-layout .drawer-content a,
+body.ton-layout .popup a {
+    color: var(--tonAccent);
+}
+
+body.ton-layout .drawer-content hr,
+body.ton-layout .popup hr {
+    border-color: var(--tonBorder);
+}
+
+/* Text fields, selects, textareas */
+body.ton-layout .drawer-content .text_pole,
+body.ton-layout .drawer-content select,
+body.ton-layout .drawer-content textarea,
+body.ton-layout .popup .text_pole,
+body.ton-layout .popup textarea {
+    background-color: var(--tonCard);
+    border: 1px solid var(--tonBorder);
+    border-radius: 10px;
+    color: var(--tonText);
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+body.ton-layout .drawer-content .text_pole:focus,
+body.ton-layout .drawer-content textarea:focus,
+body.ton-layout .drawer-content select:focus,
+body.ton-layout .popup .text_pole:focus,
+body.ton-layout .popup textarea:focus {
+    border-color: var(--tonAccent);
+    box-shadow: 0 0 0 3px rgba(192, 132, 252, .16);
+    outline: none;
+}
+
+body.ton-layout .drawer-content ::placeholder,
+body.ton-layout .popup ::placeholder {
+    color: rgba(152, 156, 180, .75);
+}
+
+/* Buttons */
+body.ton-layout .drawer-content .menu_button,
+body.ton-layout .popup .menu_button {
+    background-color: var(--tonCard);
+    border: 1px solid var(--tonBorder);
+    border-radius: 999px;
+    color: var(--tonText);
+    padding: 4px 14px;
+    filter: none;
+}
+
+body.ton-layout .drawer-content .menu_button:not(.disabled):not([disabled]):hover,
+body.ton-layout .drawer-content .menu_button.active,
+body.ton-layout .popup .menu_button:hover {
+    background-color: var(--tonActive);
+    border-color: rgba(192, 132, 252, .5);
+}
+
+/* Sliders and toggles */
+body.ton-layout .drawer-content .neo-range-slider {
+    background: rgba(255, 255, 255, .16) !important;
+    box-shadow: none !important;
+}
+
+body.ton-layout .drawer-content input[type="range"]::-webkit-slider-thumb {
+    background-color: var(--tonAccent);
+}
+
+body.ton-layout .drawer-content input[type="checkbox"],
+body.ton-layout .drawer-content input[type="radio"] {
+    accent-color: var(--tonAccent);
+}
+
+/* Select2 dropdowns render on <body>, outside the panel */
+body.ton-layout .select2-container .select2-selection--single,
+body.ton-layout .select2-container .select2-selection--multiple {
+    background-color: var(--tonCard);
+    border: 1px solid var(--tonBorder);
+    border-radius: 10px;
+    color: var(--tonText);
+}
+
+body.ton-layout .select2-container .select2-selection__rendered {
+    color: var(--tonText);
+}
+
+body.ton-layout .select2-dropdown {
+    background-color: var(--tonCard);
+    border: 1px solid var(--tonBorder);
+    border-radius: 12px;
+    color: var(--tonText);
+}
+
+body.ton-layout .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+    background-color: var(--tonActive);
+    color: var(--tonText);
+}
+
+/* Scrollbars inside the panels */
+body.ton-layout .drawer-content ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+body.ton-layout .drawer-content ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, .14);
+    border-radius: 999px;
+}
+
+body.ton-layout .drawer-content ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* ===== Character panel overlay backdrop (slide-over on medium screens) ===== */
+#ton-cp-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(0, 0, 0, .5);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .2s ease, visibility .2s ease;
+}
+
+/* ===== Profile page (Emochi-style: header + tabs + creations grid) ===== */
+#ton-profile,
+#ton-settings {
+    position: fixed;
+    top: 0;
+    left: var(--tonSide);
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    overflow-y: auto;
+    background: var(--tonBg);
+    color: var(--tonText);
+    box-sizing: border-box;
+    display: none;
+}
+
+body.ton-layout[data-ton-dir="rtl"] #ton-profile,
+body.ton-layout[data-ton-dir="rtl"] #ton-settings {
+    left: 0;
+    right: var(--tonSide);
+}
+
+body.ton-view-profile #ton-profile { display: block; }
+body.ton-view-settings #ton-settings { display: block; }
+body.ton-view-profile #ton-explore,
+body.ton-view-settings #ton-explore { display: none; }
+
+.ton-profile-hero {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 40px 32px 26px;
+    background:
+        radial-gradient(circle at 82% 30%, rgba(192, 132, 252, .22), transparent 55%),
+        linear-gradient(180deg, #140a22, #010101);
+    border-bottom: 1px solid var(--tonBorder);
+}
+
+.ton-avatar-wrap {
+    width: 108px;
+    height: 108px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--tonAccent);
+    box-shadow: 0 0 26px rgba(192, 132, 252, .35);
+    background: #161433;
+}
+
+.ton-avatar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ton-profile-head { min-width: 0; }
+
+.ton-profile-title {
+    margin: 0 0 14px;
+    font-size: 2em;
+    font-weight: 800;
+    unicode-bidi: plaintext;
+    text-align: start;
+}
+
+.ton-profile-stats { display: flex; gap: 28px; }
+
+.ton-profile-stats > div { display: flex; flex-direction: column; gap: 2px; }
+
+.ton-profile-stats b { font-size: 1.4em; font-weight: 800; }
+
+.ton-profile-stats small { color: var(--tonMuted); font-size: .82em; }
+
+.ton-ptabs {
+    display: flex;
+    gap: 8px;
+    padding: 18px 28px 4px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: linear-gradient(var(--tonBg) 80%, transparent);
+}
+
+.ton-ptab {
+    all: unset;
+    white-space: nowrap;
+    padding: 9px 18px;
+    border-radius: 999px;
+    color: var(--tonMuted);
+    cursor: pointer;
+    font-size: .98em;
+    transition: background .15s, color .15s;
+}
+
+.ton-ptab:hover { color: var(--tonText); }
+
+.ton-ptab.active { background: var(--tonActive); color: var(--tonText); font-weight: 700; }
+
+.ton-profile-grid { padding: 10px 28px 40px; }
+
+/* ===== Settings page (grouped rows that open existing panels) ===== */
+.ton-settings-title {
+    margin: 0;
+    padding: 34px 32px 10px;
+    font-size: 1.9em;
+    font-weight: 800;
+}
+
+.ton-settings-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 6px 20px 50px;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+}
+
+.ton-set-group-title {
+    margin: 0 6px 8px;
+    font-size: .98em;
+    font-weight: 700;
+    color: var(--tonMuted);
+}
+
+.ton-set-rows {
+    display: flex;
+    flex-direction: column;
+    background: var(--tonCard);
+    border: 1px solid var(--tonBorder);
+    border-radius: var(--tonRadius);
+    overflow: hidden;
+}
+
+.ton-set-row {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 18px;
+    cursor: pointer;
+    color: var(--tonText);
+    font-size: 1.02em;
+}
+
+.ton-set-row + .ton-set-row { border-top: 1px solid var(--tonBorder); }
+
+.ton-set-row:hover { background: var(--tonHover); }
+
+.ton-set-row > i.fa-fw {
+    font-size: 1.15em;
+    color: var(--tonAccent);
+    opacity: .9;
+    width: 22px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.ton-set-row > span { flex: 1; min-width: 0; }
+
+.ton-set-chev { font-size: .8em; color: var(--tonMuted); }
+
+/* Profile + Settings on phones */
+@media (max-width: 700px) {
+    #ton-profile,
+    #ton-settings {
+        left: 0;
+        right: 0;
+        bottom: var(--tonMobileNav);
+    }
+
+    .ton-profile-hero { padding: 24px 18px 18px; gap: 16px; }
+
+    .ton-avatar-wrap { width: 80px; height: 80px; }
+
+    .ton-profile-title { font-size: 1.5em; margin-bottom: 10px; }
+
+    .ton-profile-stats { gap: 20px; }
+
+    .ton-profile-stats b { font-size: 1.2em; }
+
+    .ton-ptabs { padding: 14px 16px 4px; }
+
+    .ton-ptab { padding: 8px 14px; font-size: .9em; }
+
+    .ton-profile-grid { padding: 8px 12px 24px; }
+
+    .ton-settings-title { padding: 24px 18px 8px; font-size: 1.5em; }
+
+    .ton-settings-inner { padding: 6px 12px 30px; gap: 20px; }
+
+    .ton-set-row { padding: 14px 14px; font-size: .98em; }
+}
+

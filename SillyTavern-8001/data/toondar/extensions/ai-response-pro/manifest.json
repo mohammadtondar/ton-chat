@@ -1,0 +1,11 @@
+{
+  "display_name": "AI Response PRO",
+  "loading_order": 110,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Ton Chat",
+  "version": "1.0.0",
+  "minimum_client_version": "1.19.0"
+}

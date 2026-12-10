@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "sillytavern",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["SillyTavern/server.js", "--browserLaunchEnabled=false"],
+      "port": 8000
+    }
+  ]
+}

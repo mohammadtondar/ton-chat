@@ -1,0 +1,14 @@
+{
+    "display_name": "صندوقچه ثریا",
+    "loading_order": 100,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "Toondar",
+    "version": "0.3.0",
+    "homePage": "https://toondar.ir",
+    "hooks": {
+        "activate": "init"
+    }
+}

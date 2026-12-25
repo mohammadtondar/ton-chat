@@ -272,9 +272,21 @@ export function createStore(options = {}) {
     let builtMode = '';
     let searchTimer = null;
     let activeKeeper = null;
+    const catalogListeners = new Set();
 
     const q = (selector) => root?.querySelector(selector);
     const qa = (selector) => Array.from(root?.querySelectorAll(selector) || []);
+
+    /** Lets the Soraya theme mirror the catalog in its Explore page. */
+    function notifyCatalog() {
+        for (const listener of catalogListeners) {
+            try {
+                listener(state.catalog);
+            } catch (error) {
+                console.warn('[soraya-store] catalog listener failed', error);
+            }
+        }
+    }
 
     /** "page" renders inside the Soraya theme; "modal" is the standalone full-screen panel. */
     function resolveMode() {
@@ -338,6 +350,11 @@ export function createStore(options = {}) {
         });
 
         applyTheme(root.dataset.theme);
+        // Cloud/edge configuration is host-owned: when the operator locks it,
+        // the user gets no entry point to the settings or the cloud panel.
+        if (opts.cloudLocked) {
+            root.querySelectorAll('[data-action="settings"], [data-action="sync"]').forEach((el) => el.remove());
+        }
         render();
     }
 
@@ -496,6 +513,12 @@ export function createStore(options = {}) {
         const shade = document.createElement('span');
         shade.className = 'ton-card-shade';
 
+        // Match the theme's current card structure (media wrapper + body) so the
+        // card keeps its height in the phone masonry layout.
+        const media = document.createElement('span');
+        media.className = 'ton-card-media';
+        media.append(img, shade);
+
         const body = document.createElement('span');
         body.className = 'ton-card-body';
         const name = document.createElement('h3');
@@ -524,7 +547,7 @@ export function createStore(options = {}) {
         busyOverlay.className = 'soraya-card-busy';
         busyOverlay.innerHTML = '<span class="soraya-spinner" aria-hidden="true"></span><span>در حال افزودن…</span>';
 
-        main.append(img, shade, body, busyOverlay);
+        main.append(media, body, busyOverlay);
 
         const more = document.createElement('button');
         more.type = 'button';
@@ -625,7 +648,17 @@ export function createStore(options = {}) {
         } finally {
             state.loading = false;
             render();
+            notifyCatalog();
         }
+    }
+
+    async function ensureCatalog() {
+        if (!state.catalog && !state.loading) await loadCatalog(opts.catalogUrl);
+        return state.catalog;
+    }
+
+    function refreshCatalog() {
+        return loadCatalog(opts.catalogUrl, { force: true });
     }
 
     function closeSheet() {
@@ -756,6 +789,7 @@ export function createStore(options = {}) {
     }
 
     function openSettings() {
+        if (opts.cloudLocked) return;
         openSheet((container) => {
             sheetHeader(container, 'تنظیمات صندوقچه');
 
@@ -863,6 +897,7 @@ export function createStore(options = {}) {
     }
 
     function openSync() {
+        if (opts.cloudLocked) return;
         const sync = opts.sync;
         openSheet((container) => {
             sheetHeader(container, 'همگام‌سازی چت‌ها');
@@ -1233,12 +1268,25 @@ export function createStore(options = {}) {
         open,
         close,
         openSync,
+        openDetails,
         loadCatalog,
+        ensureCatalog,
+        refreshCatalog,
         setBusy,
         setStatus,
         toast,
         resolve: absolute,
         isBusy: (id) => state.busy.has(id),
+        isEnabled: () => opts.enabled !== false,
+        setEnabled(value) {
+            opts.enabled = value !== false;
+        },
+        importItem: (item) => opts.onImport(item),
+        onCatalogChange(listener) {
+            if (typeof listener !== 'function') return () => {};
+            catalogListeners.add(listener);
+            return () => catalogListeners.delete(listener);
+        },
         get mode() {
             return builtMode;
         },
@@ -1250,6 +1298,9 @@ export function createStore(options = {}) {
         },
         get offline() {
             return state.offline;
+        },
+        get error() {
+            return state.error;
         },
         setCatalogUrl(url) {
             opts.catalogUrl = url;

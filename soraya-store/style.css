@@ -1248,9 +1248,9 @@ body.ton-store-open #ton-actions {
 #ton-store .ton-store-card-main {
     all: unset;
     box-sizing: border-box;
-    position: absolute;
-    inset: 0;
-    display: block;
+    position: relative;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     height: 100%;
     cursor: pointer;
@@ -1701,5 +1701,46 @@ body.ton-store-open #ton-actions {
 
 .soraya-store-settings-hint {
     opacity: .75;
+}
+
+/* ── Phone layout: keep the store page inside the theme's bottom bar ──────────
+   On phones the theme turns the sidebar into a fixed bottom bar and hides
+   `.ton-hero` on its own pages. The store page reuses those building blocks, so
+   it needs the same bottom offset plus a compact hero (title + actions). */
+@media (max-width: 700px) {
+    #ton-store {
+        bottom: var(--tonMobileNav, calc(64px + env(safe-area-inset-bottom, 0px)));
+        padding-bottom: 20px;
+    }
+
+    #ton-store .ton-store-hero {
+        display: flex;
+        min-height: 0;
+        border-bottom: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+    }
+
+    #ton-store .ton-store-hero .ton-hero-text {
+        max-width: none;
+        padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px 14px;
+    }
+
+    #ton-store .ton-hero h1 {
+        font-size: 1.5em;
+        margin-bottom: 6px;
+    }
+
+    #ton-store .ton-hero p {
+        font-size: .95em;
+        margin-bottom: 12px;
+    }
+
+    #ton-store .ton-store-actions {
+        gap: 8px;
+    }
+
+    #ton-store .ton-store-action {
+        padding: 9px 16px;
+        font-size: .9em;
+    }
 }
 

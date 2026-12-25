@@ -19,7 +19,8 @@ ton chat/
 ├── CLAUDE.md, GEMINI.md   ← pointers to this file
 ├── nora_elahe_card.json   ← source text of the "Nora Elahe" character card
 ├── SillyTavern/           ← instance 1: port 8000, backend = LM Studio (local, offline)
-└── SillyTavern-8001/      ← instance 2: port 8001, backend = ArvanCloud AI, custom "Emochi-style" UI
+├── SillyTavern-8001/      ← instance 2: port 8001, backend = ArvanCloud AI, custom "Emochi-style" UI
+└── publisher/             ← Ton Publisher: port 8020, multi-platform poster (TikTok/IG/YouTube) + AI captions
 ```
 
 Both folders are independent copies of **SillyTavern 1.19.0** (`release` branch). Each has its own `config.yaml` and `data/` (chats, characters, settings, secrets). A change in one does not affect the other.
@@ -87,6 +88,23 @@ These live in `data/default-user/settings.json` → `oai_settings` / `power_user
 
 - **Nora Elahe**: Persian character built from the user's profile `D:\Downloads\nora_character_base.txt`. Its card is in `data/default-user/characters/Nora Elahe.png` of each instance, and the source text is in `nora_elahe_card.json`. It has no avatar image yet.
 - To create characters programmatically: `GET /csrf-token` (keep the cookie), then `POST /api/characters/create` as multipart form data with the `X-CSRF-Token` header.
+
+## Ton Publisher (`publisher/`, port 8020)
+
+Independent Node/Express app (ESM, no build step) that posts one piece of media to TikTok, Instagram and YouTube with AI-written captions.
+
+- Run: `cd publisher; npm start` → http://localhost:8020 (binds `127.0.0.1` only).
+- `lib/ai.js` generates captions via LM Studio (`127.0.0.1:1234`) and falls back to ArvanCloud. The Arvan key is read at runtime from `SillyTavern-8001/data/toondar/secrets.json` → `api_key_custom`, which is a **list** of `{id,value,label,active}`; the `active` entry may be expired, so it tries every key until one returns 200. Never copy or print the key.
+- `lib/youtube.js` does OAuth2 (loopback on port 8123) + resumable upload via YouTube Data API v3. Needs `clientId`/`clientSecret` in `config.json` and a proxy, because Google APIs are unreachable from Iranian IPs.
+- `lib/browser.js` uses Playwright with a persistent profile per platform (`data/browser-profiles/<platform>`): TikTok Studio and Instagram web upload. Default behaviour fills the file + caption and leaves the final publish click to the user (`browser.autoPublish` in `config.json`).
+- Playwright is pinned to **1.57.0** because the official browser CDN is blocked from Iran. A portable **ungoogled-chromium 158** lives in `publisher/data/chrome/chrome.exe` and `lib/browser.js` auto-detects it (`browser.executablePath` in `config.json` overrides). Do not delete `data/chrome/`; re-download from the `ungoogled-software/ungoogled-chromium-windows` GitHub release if needed. `npm run setup-browser` (npmmirror) is only a slow fallback.
+- `start.ps1` starts the server hidden if port 8020 is free and opens the page.
+- `config.json`, `data/` and `media/` are gitignored. Uploaded media lives in `publisher/media/`; history in `publisher/data/history.json`.
+
+## KoboldCpp
+
+- `start-kobold-fast.ps1` launches the installed desktop KoboldCpp with the existing Qwen3.5-9B Q4_K_S model on port 5001, CUDA GPU autofit, 16384 context, Q8 KV cache and quiet mode. It refuses to start if the port is already listening.
+- On 2026-12-17, an isolated 128-token test measured about 15.4 tokens/s before and 19.8 tokens/s after this configuration; actual speeds depend on context and GPU load.
 
 ## Testing
 

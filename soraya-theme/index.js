@@ -1,6 +1,8 @@
 // Soraya Theme — RTL sidebar navigation + Explore home + Emochi-style chat UI for SillyTavern.
 import * as personas from '/scripts/personas.js';
-import { writeExtensionField, UNSET_VALUE } from '/scripts/extensions.js';
+import { writeExtensionField, UNSET_VALUE, extension_settings, findExtension } from '/scripts/extensions.js';
+import { saveSettingsDebounced } from '/script.js';
+import { init as initStore } from './store/index.js';
 
 const ctx = () => SillyTavern.getContext();
 
@@ -19,8 +21,12 @@ const DRAWERS = {
 
 const state = {
     view: 'explore', // 'explore' | 'chat' | 'recent' | 'profile' | 'settings'
+    prevView: 'recent', // where the chat header's back button returns to
     filter: 'all', // 'all' | 'recent' | 'fav' | tag id
     search: '',
+    exploreSort: 'recent', // 'recent' | 'name'
+    chatsTab: 'chats', // 'chats' | 'chars'
+    chatSearch: '',
     profileTab: 'creations', // 'creations' | 'collect' | 'gallery'
     replying: false,
     replyLive: false,
@@ -74,7 +80,6 @@ const COPY = {
         replyingName: '{name} در حال جواب دادن',
         regen: 'بازتولید',
         continue: 'ادامه',
-        today: 'امروز',
         yesterday: 'دیروز',
         daysAgo: '{n} روز پیش',
         monthsAgo: '{n} ماه پیش',
@@ -119,6 +124,44 @@ const COPY = {
         tagArg: 'نام تگ',
         rememberHelp: 'یک حافظه را با تگ ذخیره می‌کند. مثال: /یاد tag=کلینیک نورا ترخیص شده است',
         memoriesHelp: 'تگ‌های حافظهٔ نورا را نشان می‌دهد.',
+        chatsTab: 'گفتگوها',
+        charsTab: 'کاراکترها',
+        searchChatsPh: 'جستجو در گفتگوها...',
+        back: 'بازگشت',
+        openCharPanel: 'پنل کاراکتر',
+        personaSheetTitle: 'انتخاب پرسونا',
+        personaManage: 'مدیریت پرسونا',
+        noPersonas: 'پرسونایی پیدا نشد.',
+        arpDefault: 'AI Response PRO',
+        quickReplyShow: 'نمایش پاسخ‌های سریع',
+        quickReplyHide: 'پنهان‌کردن پاسخ‌های سریع',
+        insertAsterisks: 'گذاشتن متن بین دو ستاره',
+        store: 'صندوقچه ثریا',
+        storeOff: 'صندوقچه ثریا غیرفعال است.',
+        suggestedTitle: 'پیشنهادی ثریا',
+        suggestedSub: 'کاراکترهای برگزیدهٔ صندوقچه',
+        recentCharactersTitle: 'کاراکترهای من',
+        characterDownloading: 'در حال دریافت {name}…',
+        worldsTitle: 'دنیاها و لوربوک‌ها',
+        storeBadge: 'استور',
+        addedBadge: 'افزوده شده',
+        worldBadge: 'لوربوک',
+        worldEntries: '{n} مدخل',
+        worldCoverSet: 'انتخاب عکس دنیا',
+        worldCoverRemove: 'حذف عکس دنیا',
+        worldCoverSaved: 'عکس دنیا ذخیره شد.',
+        worldCoverFail: 'عکس دنیا ذخیره نشد.',
+        storeLoading: 'در حال دریافت پیشنهادها…',
+        storeEmpty: 'پیشنهادی برای نمایش نیست.',
+        worldEmpty: 'هنوز دنیایی نداری.',
+        storeRefresh: 'بازخوانی پیشنهادها',
+        storeManage: 'مدیریت صندوقچه',
+        sortToggle: 'تغییر مرتب‌سازی',
+        sortRecent: 'مرتب‌سازی: آخرین گفتگو',
+        sortName: 'مرتب‌سازی: نام',
+        justNow: 'الان',
+        minutesAgo: '{n} دقیقه پیش',
+        hoursAgo: '{n} ساعت پیش',
         tabCreations: 'ایجادها',
         tabCollect: 'مجموعه',
         tabGallery: 'گالری',
@@ -135,6 +178,19 @@ const COPY = {
         rowLanguage: 'زبان',
         rowLogout: 'خروج از حساب',
         rowAbout: 'دربارهٔ ثریا',
+        firstMsgEdit: 'ویرایش',
+        firstMsgEditTitle: 'ویرایش پیام اول',
+        scenario: 'ساخت سناریو',
+        scenarioTitle: 'ساخت سناریو با هوش مصنوعی',
+        scenarioPromptText: 'پیشنهادت برای سناریو چیست؟',
+        scenarioPlaceholder: 'مثلاً: در یک کافهٔ بارانی همدیگر را می‌بینیم...',
+        scenarioOk: 'بساز',
+        cancel: 'انصراف',
+        scenarioNeedSuggestion: 'اول یک پیشنهاد برای سناریو بنویس.',
+        scenarioGenerating: 'در حال ساخت سناریو…',
+        scenarioFailed: 'ساخت سناریو ناموفق بود.',
+        scenarioDone: 'سناریو ساخته شد. با کشیدن پیام می‌توانی بین نسخه‌ها جابه‌جا شوی.',
+        scenarioNoChar: 'کاراکتری فعال نیست.',
     },
     en: {
         brand: 'Soraya',
@@ -171,7 +227,6 @@ const COPY = {
         replyingName: '{name} is replying',
         regen: 'Regenerate',
         continue: 'Continue',
-        today: 'Today',
         yesterday: 'Yesterday',
         daysAgo: '{n} days ago',
         monthsAgo: '{n} months ago',
@@ -216,6 +271,44 @@ const COPY = {
         tagArg: 'Tag name',
         rememberHelp: 'Saves a memory under a tag. Example: /remember tag=clinic Nora was discharged',
         memoriesHelp: 'Lists Nora’s memory tags.',
+        chatsTab: 'Chats',
+        charsTab: 'Characters',
+        searchChatsPh: 'Search chats...',
+        back: 'Back',
+        openCharPanel: 'Character panel',
+        personaSheetTitle: 'Choose a persona',
+        personaManage: 'Manage personas',
+        noPersonas: 'No personas found.',
+        arpDefault: 'AI Response PRO',
+        quickReplyShow: 'Show quick replies',
+        quickReplyHide: 'Hide quick replies',
+        insertAsterisks: 'Put text between asterisks',
+        store: 'Soraya Store',
+        storeOff: 'Soraya Store is turned off.',
+        suggestedTitle: "Soraya's picks",
+        suggestedSub: 'Curated by the store',
+        recentCharactersTitle: 'My characters',
+        characterDownloading: 'Downloading {name}…',
+        worldsTitle: 'Worlds & lorebooks',
+        storeBadge: 'Store',
+        addedBadge: 'Added',
+        worldBadge: 'Lorebook',
+        worldEntries: '{n} entries',
+        worldCoverSet: 'Choose world image',
+        worldCoverRemove: 'Remove world image',
+        worldCoverSaved: 'World image saved.',
+        worldCoverFail: 'Could not save the world image.',
+        storeLoading: 'Loading suggestions…',
+        storeEmpty: 'No suggestions to show.',
+        worldEmpty: 'No worlds yet.',
+        storeRefresh: 'Refresh suggestions',
+        storeManage: 'Manage store',
+        sortToggle: 'Change sorting',
+        sortRecent: 'Sort: last chat',
+        sortName: 'Sort: name',
+        justNow: 'Now',
+        minutesAgo: '{n} min ago',
+        hoursAgo: '{n} h ago',
         tabCreations: 'Creations',
         tabCollect: 'Collect',
         tabGallery: 'Gallery',
@@ -232,6 +325,19 @@ const COPY = {
         rowLanguage: 'Language',
         rowLogout: 'Logout',
         rowAbout: 'About Soraya',
+        firstMsgEdit: 'Edit',
+        firstMsgEditTitle: 'Edit first message',
+        scenario: 'Create scenario',
+        scenarioTitle: 'Create a scenario with AI',
+        scenarioPromptText: 'What is your suggestion for the scenario?',
+        scenarioPlaceholder: 'For example: we meet in a rainy café...',
+        scenarioOk: 'Create',
+        cancel: 'Cancel',
+        scenarioNeedSuggestion: 'Write a suggestion for the scenario first.',
+        scenarioGenerating: 'Creating the scenario…',
+        scenarioFailed: 'Could not create the scenario.',
+        scenarioDone: 'Scenario created. Swipe the message to switch between versions.',
+        scenarioNoChar: 'No active character.',
     },
 };
 
@@ -269,6 +375,7 @@ function sidebarHtml() {
             ${item('personas', 'fa-face-smile', tr('personas'))}
             ${item('worlds', 'fa-book-atlas', tr('worlds'))}
         </nav>
+        <button class="ton-fab" data-action="create" aria-label="${tr('newCharacter')}" title="${tr('newCharacter')}"><i class="fa-solid fa-plus"></i></button>
         <div class="ton-chats-head">${tr('chats')}</div>
         <div class="ton-chats"></div>
         <div class="ton-side-bottom">
@@ -293,12 +400,48 @@ function exploreHtml() {
             <div class="ton-hero-pic"></div>
         </section>
         <section class="ton-toolbar">
-            <div class="ton-chips"></div>
+            <div class="ton-tabsrow">
+                <div class="ton-chips"></div>
+                <button class="ton-sort" data-action="sort" title="${tr('sortRecent')}"><i class="fa-solid fa-arrow-down-wide-short"></i></button>
+            </div>
             <label class="ton-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="${tr('searchPh')}"></label>
         </section>
-        <section class="ton-grid"></section>
-        <section id="soraya-recent" dir="${DIR}">
+        <section class="ton-shelf" data-shelf="suggested">
+            <header class="ton-shelf-head">
+                <div class="ton-shelf-title"><h2>${tr('suggestedTitle')}</h2><span class="ton-shelf-sub">${tr('suggestedSub')}</span></div>
+                <div class="ton-shelf-tools">
+                    <button type="button" class="ton-shelf-btn" data-action="store-refresh" title="${tr('storeRefresh')}" aria-label="${tr('storeRefresh')}"><i class="fa-solid fa-rotate"></i></button>
+                    <button type="button" class="ton-shelf-btn" data-action="store-manage" title="${tr('storeManage')}" aria-label="${tr('storeManage')}"><i class="fa-solid fa-gear"></i></button>
+                </div>
+            </header>
+            <div class="ton-grid ton-shelf-grid" data-grid="suggested"></div>
+            <div class="ton-shelf-state" hidden>${tr('storeLoading')}</div>
+        </section>
+        <section class="ton-shelf" data-shelf="recent">
+            <header class="ton-shelf-head">
+                <div class="ton-shelf-title"><h2>${tr('recentCharactersTitle')}</h2></div>
+            </header>
+            <div class="ton-grid ton-shelf-grid" data-grid="recent"></div>
+        </section>
+        <section class="ton-shelf" data-shelf="worlds">
+            <header class="ton-shelf-head">
+                <div class="ton-shelf-title"><h2>${tr('worldsTitle')}</h2></div>
+                <div class="ton-shelf-tools">
+                    <button type="button" class="ton-shelf-btn" data-action="worlds-manage" title="${tr('worlds')}" aria-label="${tr('worlds')}"><i class="fa-solid fa-book-atlas"></i></button>
+                </div>
+            </header>
+            <div class="ton-grid ton-shelf-grid ton-world-grid" data-grid="worlds"></div>
+        </section>
+        <section id="soraya-recent" dir="${DIR}" lang="${LANG}">
             <h2 class="soraya-recent-title">${tr('recentChats')}</h2>
+            <header class="ton-mhead">
+                <div class="ton-mtabs">
+                    <button class="ton-mtab active" data-mtab="chats">${tr('chatsTab')}</button>
+                    <button class="ton-mtab" data-mtab="chars">${tr('charsTab')}</button>
+                </div>
+                <button class="ton-micon" data-action="chat-search" aria-label="${tr('searchChatsPh')}"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </header>
+            <label class="ton-msearch" hidden><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="${tr('searchChatsPh')}"></label>
             <div class="soraya-recent-list"></div>
         </section>
     </main>`;
@@ -307,6 +450,7 @@ function exploreHtml() {
 function profileHtml() {
     return `
     <main id="ton-profile" dir="${DIR}" lang="${LANG}">
+        <button class="ton-pgear" data-action="settings" aria-label="${tr('settings')}" title="${tr('settings')}"><i class="fa-solid fa-gear"></i></button>
         <header class="ton-profile-hero">
             <div class="ton-avatar-wrap"><img class="ton-avatar" alt=""></div>
             <div class="ton-profile-head">
@@ -318,6 +462,12 @@ function profileHtml() {
                 </div>
             </div>
         </header>
+        <nav class="ton-phub">
+            <button class="ton-phub-btn" data-action="hub-chat"><i class="fa-solid fa-comments"></i><span>${tr('currentChat')}</span></button>
+            <button class="ton-phub-btn" data-action="store"><i class="fa-solid fa-box-open"></i><span>${tr('store')}</span></button>
+            <button class="ton-phub-btn" data-action="drawer" data-key="personas"><i class="fa-solid fa-face-smile"></i><span>${tr('personas')}</span></button>
+            <button class="ton-phub-btn" data-action="drawer" data-key="worlds"><i class="fa-solid fa-book-atlas"></i><span>${tr('worlds')}</span></button>
+        </nav>
         <nav class="ton-ptabs">
             <button class="ton-ptab" data-ptab="creations">${tr('tabCreations')}</button>
             <button class="ton-ptab" data-ptab="collect">${tr('tabCollect')}</button>
@@ -369,11 +519,61 @@ function actionsHtml() {
             <span class="ton-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
         </div>
         <div class="ton-pills">
-            <button type="button" data-action="regen"><i class="fa-solid fa-rotate-right"></i> ${tr('regen')}</button>
-            <button type="button" data-action="continue"><i class="fa-solid fa-forward"></i> ${tr('continue')}</button>
+            <button type="button" data-action="regen"><i class="fa-solid fa-rotate-right"></i> <span class="ton-pill-label">${tr('regen')}</span></button>
+            <button type="button" data-action="continue"><i class="fa-solid fa-forward"></i> <span class="ton-pill-label">${tr('continue')}</span></button>
         </div>
         <div class="ton-mestools"></div>
     </div>`;
+}
+
+// Phone-only chat header: back, character, persona, character panel.
+function chatHeadHtml() {
+    return `
+    <header id="ton-mchat-head" dir="${DIR}" lang="${LANG}">
+        <button type="button" class="ton-mback" data-action="back" aria-label="${tr('back')}"><i class="fa-solid fa-chevron-left"></i></button>
+        <img class="ton-mavatar" alt="">
+        <div class="ton-mtitles">
+            <b class="ton-mname"></b>
+            <small class="ton-msub"><i class="fa-solid fa-user"></i><span></span></small>
+        </div>
+        <button type="button" class="ton-micon" data-action="char-panel" aria-label="${tr('openCharPanel')}" title="${tr('openCharPanel')}"><i class="fa-regular fa-image"></i></button>
+    </header>`;
+}
+
+// Phone-only tools inside the message box: persona switcher + AI Response PRO.
+function inputToolsHtml() {
+    return `
+    <div id="ton-inputtools" dir="${DIR}" lang="${LANG}">
+        <button type="button" class="ton-itool" data-action="persona-sheet">
+            <img class="ton-itool-avatar" alt=""><span class="ton-itool-label" dir="auto"></span>
+        </button>
+        <button type="button" class="ton-itool" data-action="arp">
+            <i class="fa-solid fa-wand-magic-sparkles"></i><span class="ton-itool-label" dir="auto"></span>
+        </button>
+        <button type="button" class="ton-itool ton-qr-toggle" data-action="quick-reply" aria-controls="qr--bar qr--popout"><i class="fa-solid fa-bolt"></i></button>
+    </div>`;
+}
+
+function initAsteriskButton() {
+    const textarea = document.getElementById('send_textarea');
+    const label = tr('insertAsterisks');
+    const button = $('<button type="button" id="ton-insert-asterisks">**</button>')
+        .attr({ 'aria-label': label, title: label })
+        .insertAfter('#leftSendForm #options_button');
+
+    button.on('pointerdown', event => event.preventDefault());
+    button.on('click', () => {
+        if (!textarea || textarea.disabled || textarea.readOnly) return;
+        const { selectionStart, selectionEnd, value } = textarea;
+        const selected = value.slice(selectionStart, selectionEnd);
+        const text = `*${selected}*`;
+        textarea.focus();
+        if (!document.execCommand('insertText', false, text)) {
+            textarea.setRangeText(text, selectionStart, selectionEnd, 'end');
+            textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (!selected) textarea.setSelectionRange(selectionStart + 1, selectionStart + 1);
+    });
 }
 
 function getUserAvatarUrl() {
@@ -399,13 +599,26 @@ function charTags(ch) {
     return ids.map(id => c.tags.find(t => t.id === id)).filter(Boolean);
 }
 
+const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+
+// Persian UI labels read better with Persian digits; data tables keep Latin ones.
+function num(value) {
+    const text = String(value ?? '');
+    return LANG === 'fa' ? text.replace(/\d/g, d => FA_DIGITS[Number(d)]) : text;
+}
+
 function relativeDate(ts) {
     if (!ts) return '';
-    const d = Math.floor((Date.now() - Number(ts)) / 86400000);
-    if (d <= 0) return tr('today');
+    const diff = Date.now() - Number(ts);
+    const minutes = Math.floor(diff / 60000);
+    if (minutes < 2) return tr('justNow');
+    if (minutes < 60) return tr('minutesAgo', { n: num(minutes) });
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return tr('hoursAgo', { n: num(hours) });
+    const d = Math.floor(diff / 86400000);
     if (d === 1) return tr('yesterday');
-    if (d < 30) return tr('daysAgo', { n: d });
-    return tr('monthsAgo', { n: Math.floor(d / 30) });
+    if (d < 30) return tr('daysAgo', { n: num(d) });
+    return tr('monthsAgo', { n: num(Math.floor(d / 30)) });
 }
 
 function renderChips() {
@@ -431,31 +644,381 @@ function filteredCharacters() {
     else if (state.filter === 'recent') list = list.filter(({ ch }) => ch.date_last_chat).sort((a, b) => b.ch.date_last_chat - a.ch.date_last_chat);
     else if (state.filter !== 'all') list = list.filter(({ ch }) => (c.tagMap?.[ch.avatar] || []).includes(state.filter));
     if (state.filter === 'all') list.sort((a, b) => (b.ch.date_last_chat || 0) - (a.ch.date_last_chat || 0));
+    if (state.exploreSort === 'name') {
+        const locale = LANG === 'fa' ? 'fa' : 'en';
+        list.sort((a, b) => String(a.ch.name || '').localeCompare(String(b.ch.name || ''), locale));
+    }
     return list;
 }
 
-function renderGrid() {
-    const list = filteredCharacters();
-    const cards = list.map(({ ch, i }) => {
-        const tags = charTags(ch).slice(0, 3).map(t => `<span class="ton-tag">${esc(t.name)}</span>`).join('');
-        const last = relativeDate(ch.date_last_chat);
-        return `
-        <article class="ton-card" data-chid="${i}" tabindex="0">
+// The meta line exists twice on purpose: `d` sits in the body for the desktop card,
+// `m` overlays the picture on phones, where the text sits under the image instead.
+function cardHtml(ch, i) {
+    const tags = charTags(ch).slice(0, 3).map(t => `<span class="ton-tag">${esc(t.name)}</span>`).join('');
+    const last = relativeDate(ch.date_last_chat);
+    const meta = (variant) => last
+        ? `<div class="ton-card-meta ton-card-meta-${variant}"><i class="fa-regular fa-comment"></i> ${last}</div>`
+        : '';
+    return `
+    <article class="ton-card" data-chid="${i}" tabindex="0">
+        <div class="ton-card-media">
             <img loading="lazy" src="${charImageUrl(ch)}" alt="">
             <div class="ton-card-shade"></div>
-            <div class="ton-card-body">
-                ${last ? `<div class="ton-card-meta"><i class="fa-regular fa-comment"></i> ${last}</div>` : ''}
-                <h3>${esc(ch.name)}</h3>
-                <p>${esc(tagline(ch))}</p>
-                <div class="ton-card-tags">${tags}</div>
-            </div>
-        </article>`;
-    }).join('');
-    const create = `
-        <article class="ton-card ton-card-new" data-action="create" tabindex="0">
-            <div class="ton-new-inner"><i class="fa-solid fa-plus"></i><span>${tr('newCharacter')}</span></div>
-        </article>`;
-    $('#ton-explore .ton-grid').html(cards + create + (list.length ? '' : `<div class="ton-empty">${tr('noCharacters')}</div>`));
+            ${meta('m')}
+        </div>
+        <div class="ton-card-body">
+            ${meta('d')}
+            <h3>${esc(ch.name)}</h3>
+            <p>${esc(tagline(ch))}</p>
+            <div class="ton-card-tags">${tags}</div>
+        </div>
+    </article>`;
+}
+
+function createCardHtml() {
+    return `
+    <article class="ton-card ton-card-new" data-action="create" tabindex="0">
+        <div class="ton-new-inner"><i class="fa-solid fa-plus"></i><span>${tr('newCharacter')}</span></div>
+    </article>`;
+}
+
+const downloadingCharacters = new Map();
+let lastImportedCharacter = null;
+
+function renderRecentCharacters() {
+    const grid = document.querySelector('#ton-explore [data-grid="recent"]');
+    if (!grid) return;
+    const list = filteredCharacters();
+    if (lastImportedCharacter && state.exploreSort === 'recent') {
+        const index = list.findIndex(({ ch }) => ch.avatar === lastImportedCharacter);
+        if (index > 0) list.unshift(list.splice(index, 1)[0]);
+    }
+    const cards = list.map(({ ch, i }) => cardHtml(ch, i)).join('');
+    const loading = [...downloadingCharacters.values()].map(name => `<div class="ton-card ton-download-card" role="status"><span class="ton-download-spinner" aria-hidden="true"></span><span>${esc(tr('characterDownloading', { name }))}</span></div>`).join('');
+    $('#ton-explore .ton-sort')
+        .toggleClass('on', state.exploreSort === 'name')
+        .attr('title', state.exploreSort === 'name' ? tr('sortName') : tr('sortRecent'));
+    grid.innerHTML = loading + cards + createCardHtml() + (list.length || downloadingCharacters.size ? '' : `<div class="ton-empty">${tr('noCharacters')}</div>`);
+}
+
+// ===== Soraya Store shelves (merged into Explore) =====
+function storeApi() {
+    const store = window.sorayaStore;
+    return store && typeof store === 'object' ? store : null;
+}
+
+function storeReady() {
+    const store = storeApi();
+    if (!store) return false;
+    return typeof store.isEnabled !== 'function' || store.isEnabled();
+}
+
+let storeUnsub = null;
+
+/** Subscribes once to catalog updates so the shelves follow the store. */
+function bindStore() {
+    const store = storeApi();
+    if (!store || storeUnsub || typeof store.onCatalogChange !== 'function') return;
+    storeUnsub = store.onCatalogChange(() => {
+        if (state.view === 'explore') {
+            renderSuggested();
+            renderWorlds();
+        }
+    });
+}
+
+function storeAbsolute(path) {
+    const store = storeApi();
+    try {
+        return store?.resolve ? store.resolve(path) : new URL(path, document.baseURI).href;
+    } catch {
+        return path;
+    }
+}
+
+function storeMatches(item, query) {
+    if (!query) return true;
+    const haystack = `${item.name || ''} ${item.tagline || ''} ${item.description || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
+    return haystack.includes(query);
+}
+
+function storeCharacterCard(item, added) {
+    const tags = (item.tags || []).slice(0, 3).map(t => `<span class="ton-tag">${esc(t)}</span>`).join('');
+    return `
+    <article class="ton-card ton-store-card${added ? ' is-added' : ''}" data-store-id="${esc(item.id)}" data-store-kind="character" tabindex="0">
+        <div class="ton-card-media">
+            <img loading="lazy" src="${esc(storeAbsolute(item.thumbnail))}" alt="">
+            <div class="ton-card-shade"></div>
+            <span class="ton-store-badge">${added ? tr('addedBadge') : tr('storeBadge')}</span>
+        </div>
+        <div class="ton-card-body">
+            <h3>${esc(item.name)}</h3>
+            <p>${esc(item.tagline || item.description || '')}</p>
+            <div class="ton-card-tags">${tags}</div>
+        </div>
+    </article>`;
+}
+
+function renderSuggested() {
+    const shelf = document.querySelector('#ton-explore [data-shelf="suggested"]');
+    if (!shelf) return;
+    const store = storeApi();
+    if (!storeReady()) { shelf.hidden = true; return; }
+    shelf.hidden = false;
+
+    const grid = shelf.querySelector('[data-grid="suggested"]');
+    const stateBox = shelf.querySelector('.ton-shelf-state');
+    const catalog = store.catalog;
+    if (!catalog) {
+        grid.innerHTML = '';
+        if (stateBox) {
+            stateBox.hidden = false;
+            stateBox.textContent = store.error ? tr('storeEmpty') : tr('storeLoading');
+        }
+        if (!store.error && typeof store.ensureCatalog === 'function') store.ensureCatalog().catch(() => {});
+        return;
+    }
+    if (stateBox) stateBox.hidden = true;
+
+    const query = state.search.trim().toLowerCase();
+    const localNames = new Set();
+    for (const ch of ctx().characters || []) {
+        localNames.add(String(ch.name || '').trim().toLowerCase());
+        if (ch.avatar) localNames.add(String(ch.avatar).replace(/\.[^.]+$/, '').toLowerCase());
+    }
+    const list = (catalog.characters || []).filter(item => storeMatches(item, query));
+    grid.innerHTML = list.map(item => {
+        const added = localNames.has(String(item.name || '').trim().toLowerCase()) || localNames.has(String(item.id || '').trim().toLowerCase());
+        return storeCharacterCard(item, added);
+    }).join('')
+        || `<div class="ton-empty">${esc(tr('storeEmpty'))}</div>`;
+}
+
+// ===== Worlds & lorebooks =====
+const worldInfoCache = new Map();
+
+function worldCovers() {
+    if (!extension_settings.soraya_theme || typeof extension_settings.soraya_theme !== 'object') {
+        extension_settings.soraya_theme = {};
+    }
+    const settings = extension_settings.soraya_theme;
+    if (!settings.worldCovers || typeof settings.worldCovers !== 'object') settings.worldCovers = {};
+    return settings.worldCovers;
+}
+
+function worldCoverUrl(name) {
+    const url = worldCovers()[name];
+    return url ? String(url) : '';
+}
+
+function setWorldCover(name, url) {
+    const covers = worldCovers();
+    const previous = covers[name];
+    if (url) covers[name] = url;
+    else delete covers[name];
+    saveSettingsDebounced();
+    if (previous && previous !== url) deleteWorldCoverFile(previous).catch(() => {});
+}
+
+async function deleteWorldCoverFile(url) {
+    const path = String(url || '').replace(/^\/+/, '');
+    if (!path.startsWith('user/files/ton-world-cover-')) return;
+    await fetch('/api/files/delete', {
+        method: 'POST',
+        headers: ctx().getRequestHeaders(),
+        body: JSON.stringify({ path }),
+    });
+}
+
+function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+    });
+}
+
+function hashName(text) {
+    let hash = 0;
+    for (const char of String(text)) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+    return hash.toString(16);
+}
+
+async function uploadWorldCover(name, file) {
+    const ext = (String(file.name || '').split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+    const fileName = `ton-world-cover-${hashName(name)}.${ext}`;
+    const data = await fileToBase64(file);
+    const response = await fetch('/api/files/upload', {
+        method: 'POST',
+        headers: ctx().getRequestHeaders(),
+        body: JSON.stringify({ name: fileName, data }),
+    });
+    if (!response.ok) throw new Error(await response.text());
+    const result = await response.json();
+    const path = String(result.path || '');
+    return path.startsWith('/') ? path : `/${path}`;
+}
+
+async function worldInfoMeta(name) {
+    if (worldInfoCache.has(name)) return worldInfoCache.get(name);
+    const meta = { entries: 0, description: '' };
+    try {
+        const data = await ctx().loadWorldInfo(name);
+        const entries = data?.entries ? Object.values(data.entries) : [];
+        meta.entries = entries.length;
+        const first = entries.find(entry => entry?.comment) || entries[0];
+        meta.description = String(first?.comment || '').slice(0, 95);
+    } catch { /* world may be unreadable; still show its name */ }
+    worldInfoCache.set(name, meta);
+    return meta;
+}
+
+function localWorldCard(name, meta) {
+    const cover = worldCoverUrl(name);
+    return `
+    <article class="ton-card ton-world-card${cover ? '' : ' no-cover'}" data-world="${esc(name)}" tabindex="0">
+        <div class="ton-card-media">
+            ${cover ? `<img loading="lazy" src="${esc(cover)}" alt="">` : `<span class="ton-world-icon"><i class="fa-solid fa-book-atlas"></i></span>`}
+            <div class="ton-card-shade"></div>
+            <span class="ton-world-badge"><i class="fa-solid fa-book-atlas"></i> ${esc(tr('worldBadge'))}</span>
+            <button type="button" class="ton-world-cover-btn" data-action="world-cover" data-world="${esc(name)}" title="${esc(tr('worldCoverSet'))}" aria-label="${esc(tr('worldCoverSet'))}"><i class="fa-solid fa-camera"></i></button>
+            ${cover ? `<button type="button" class="ton-world-cover-remove" data-action="world-cover-remove" data-world="${esc(name)}" title="${esc(tr('worldCoverRemove'))}" aria-label="${esc(tr('worldCoverRemove'))}"><i class="fa-solid fa-xmark"></i></button>` : ''}
+        </div>
+        <div class="ton-card-body">
+            <h3>${esc(name)}</h3>
+            <p>${meta.entries ? esc(tr('worldEntries', { n: num(meta.entries) })) : esc(meta.description)}</p>
+        </div>
+    </article>`;
+}
+
+function storeWorldCard(item) {
+    const tags = (item.tags || []).slice(0, 3).map(t => `<span class="ton-tag">${esc(t)}</span>`).join('');
+    return `
+    <article class="ton-card ton-world-card ton-store-card" data-store-id="${esc(item.id)}" data-store-kind="world" tabindex="0">
+        <div class="ton-card-media">
+            <img loading="lazy" src="${esc(storeAbsolute(item.thumbnail))}" alt="">
+            <div class="ton-card-shade"></div>
+            <span class="ton-world-badge ton-store-badge"><i class="fa-solid fa-cloud"></i> ${esc(tr('storeBadge'))}</span>
+        </div>
+        <div class="ton-card-body">
+            <h3>${esc(item.name)}</h3>
+            <p>${esc(item.tagline || item.description || '')}</p>
+            <div class="ton-card-tags">${tags}</div>
+        </div>
+    </article>`;
+}
+
+let worldsRenderToken = 0;
+
+async function renderWorlds() {
+    const token = ++worldsRenderToken;
+    const grid = document.querySelector('#ton-explore [data-grid="worlds"]');
+    if (!grid) return;
+
+    const query = state.search.trim().toLowerCase();
+    const names = Array.isArray(ctx().getWorldInfoNames?.()) ? ctx().getWorldInfoNames() : [];
+    const local = await Promise.all(names.map(async name => ({ name, meta: await worldInfoMeta(name) })));
+    if (token !== worldsRenderToken) return;
+    const localNames = new Set(names.map(name => String(name).trim().toLowerCase()));
+
+    let storeWorlds = [];
+    const store = storeApi();
+    if (storeReady()) {
+        const catalog = store.catalog;
+        if (catalog?.worlds) {
+            storeWorlds = catalog.worlds.filter(item => {
+                const keys = [item.name, item.id].map(value => String(value || '').trim().toLowerCase()).filter(Boolean);
+                return !keys.some(key => localNames.has(key)) && storeMatches(item, query);
+            });
+        } else if (!store.error && typeof store.ensureCatalog === 'function') {
+            store.ensureCatalog().catch(() => {});
+        }
+    }
+
+    const cards = [];
+    for (const { name, meta } of local) {
+        if (!query || String(name).toLowerCase().includes(query)) cards.push(localWorldCard(name, meta));
+    }
+    for (const item of storeWorlds) cards.push(storeWorldCard(item));
+
+    grid.innerHTML = cards.join('') || `<div class="ton-empty">${esc(tr('worldEmpty'))}</div>`;
+}
+
+function openWorld(name) {
+    if (!name) return;
+    closeAllDrawers();
+    toggleDrawer('worlds');
+    setTimeout(() => {
+        const $option = $('#world_editor_select option').filter(function () { return $(this).text() === name; }).first();
+        if ($option.length) $('#world_editor_select').val($option.val()).trigger('change');
+    }, 300);
+}
+
+function pickWorldCover(name) {
+    if (!name) return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.addEventListener('change', async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        try {
+            const url = await uploadWorldCover(name, file);
+            setWorldCover(name, url);
+            renderWorlds();
+            toastr.success(tr('worldCoverSaved'));
+        } catch (error) {
+            console.warn('Soraya: world cover upload failed', error);
+            toastr.error(tr('worldCoverFail'));
+        }
+    }, { once: true });
+    input.click();
+}
+
+async function importStoreCard(card) {
+    const store = storeApi();
+    if (!store || typeof store.importItem !== 'function') return;
+    const kind = card.getAttribute('data-store-kind') === 'world' ? 'world' : 'character';
+    const id = card.getAttribute('data-store-id');
+    const list = (store.catalog?.[kind === 'world' ? 'worlds' : 'characters'] || []);
+    const item = list.find(entry => String(entry.id) === String(id));
+    if (!item) return;
+
+    if (kind === 'character' && card.classList.contains('is-added')) {
+        const target = String(item.name || '').trim().toLowerCase();
+        const targetId = String(item.id || '').trim().toLowerCase();
+        const index = (ctx().characters || []).findIndex(ch => {
+            const name = String(ch.name || '').trim().toLowerCase();
+            const avatar = ch.avatar ? String(ch.avatar).replace(/\.[^.]+$/, '').toLowerCase() : '';
+            return name === target || (targetId && avatar === targetId);
+        });
+        if (index >= 0) { openCharacter(index); return; }
+    }
+
+    if (kind === 'character' && downloadingCharacters.has(id)) return;
+    if (kind === 'character') {
+        downloadingCharacters.set(id, item.name);
+        renderRecentCharacters();
+    }
+    card.classList.add('is-busy');
+    try {
+        await store.importItem(item);
+        if (kind === 'character') {
+            const target = String(item.name || '').trim().toLowerCase();
+            const targetId = String(item.id || '').trim().toLowerCase();
+            const imported = (ctx().characters || []).find(ch =>
+                String(ch.name || '').trim().toLowerCase() === target ||
+                (targetId && String(ch.avatar || '').replace(/\.[^.]+$/, '').toLowerCase() === targetId));
+            if (imported) lastImportedCharacter = imported.avatar;
+        }
+    } catch (error) {
+        console.warn('Soraya: store import failed', error);
+    } finally {
+        if (kind === 'character') downloadingCharacters.delete(id);
+        card.classList.remove('is-busy');
+        renderExplore();
+    }
 }
 
 function renderHero() {
@@ -577,10 +1140,160 @@ function decorateMemoryButtons() {
     });
 }
 
+// ===== First message: edit + AI scenario =====
+function firstMessageEl() {
+    const el = document.querySelector('#chat .mes[mesid="0"]');
+    if (!el) return null;
+    if (el.getAttribute('is_user') === 'true' || el.getAttribute('is_system') === 'true') return null;
+    return el;
+}
+
+function decorateFirstMessage() {
+    const mes = firstMessageEl();
+    if (!mes || mes.querySelector('.ton-firstbar')) return;
+    const block = mes.querySelector('.mes_block') || mes;
+    const bar = document.createElement('div');
+    bar.className = 'ton-firstbar';
+    bar.contentEditable = 'false';
+    bar.dir = DIR;
+    bar.innerHTML = `
+        <button type="button" class="ton-firstbtn" data-ton-first="edit" title="${esc(tr('firstMsgEditTitle'))}">
+            <i class="fa-solid fa-pen"></i><span>${esc(tr('firstMsgEdit'))}</span>
+        </button>
+        <button type="button" class="ton-firstbtn" data-ton-first="scenario" title="${esc(tr('scenarioTitle'))}">
+            <i class="fa-solid fa-wand-magic-sparkles"></i><span>${esc(tr('scenario'))}</span>
+        </button>`;
+    block.appendChild(bar);
+}
+
+function editFirstMessage() {
+    const mes = firstMessageEl();
+    if (!mes) return;
+    const edit = mes.querySelector('.mes_edit');
+    if (edit) $(edit).trigger('click');
+}
+
+function buildScenarioPrompt({ name, description, personality, scenario, firstMessage, suggestion }) {
+    const clip = (text, max) => {
+        const s = String(text || '').trim();
+        return s.length > max ? s.slice(0, max) + '…' : s;
+    };
+    if (LANG === 'fa') {
+        return {
+            systemPrompt: 'تو یک نویسندهٔ سناریوی نقش‌آفرینی هستی. بر اساس مشخصات کاراکتر و پیشنهاد کاربر، یک صحنهٔ آغازین (سناریو) جذاب و توصیفی به زبان فارسی بنویس. فقط متن سناریو را بنویس؛ هیچ توضیح، عنوان یا مقدمه‌ای اضافه نکن.',
+            prompt: [
+                `نام کاراکتر: ${name}`,
+                description ? `توصیف کاراکتر: ${clip(description, 1500)}` : '',
+                personality ? `شخصیت: ${clip(personality, 800)}` : '',
+                scenario ? `سناریوی اصلی: ${clip(scenario, 800)}` : '',
+                firstMessage ? `پیام اول فعلی (برای لحن): ${clip(firstMessage, 1200)}` : '',
+                `پیشنهاد کاربر برای سناریو: ${suggestion}`,
+                'حالا سناریوی آغازین را به زبان فارسی و در لحن کاراکتر بنویس.',
+            ].filter(Boolean).join('\n\n'),
+        };
+    }
+    return {
+        systemPrompt: 'You are a roleplay scenario writer. Based on the character details and the user suggestion, write an engaging opening scene (scenario). Output only the scenario text, with no extra explanation or title.',
+        prompt: [
+            `Character name: ${name}`,
+            description ? `Description: ${clip(description, 1500)}` : '',
+            personality ? `Personality: ${clip(personality, 800)}` : '',
+            scenario ? `Scenario: ${clip(scenario, 800)}` : '',
+            firstMessage ? `Current first message (for tone): ${clip(firstMessage, 1200)}` : '',
+            `User suggestion for the scenario: ${suggestion}`,
+            'Now write the opening scenario in the character voice.',
+        ].filter(Boolean).join('\n\n'),
+    };
+}
+
+async function applyScenarioToFirstMessage(text) {
+    const c = ctx();
+    const msg = c.chat?.[0];
+    if (!msg || msg.is_user) return false;
+    if (!Array.isArray(msg.swipes)) {
+        msg.swipes = [msg.mes ?? ''];
+        msg.swipe_id = 0;
+        msg.swipe_info = [{ send_date: msg.send_date, extra: {} }];
+    }
+    if (!Array.isArray(msg.swipe_info)) {
+        msg.swipe_info = msg.swipes.map(() => ({ send_date: msg.send_date, extra: {} }));
+    }
+    msg.swipes.push(text);
+    msg.swipe_info.push({ send_date: new Date().toISOString(), extra: {} });
+    msg.swipe_id = msg.swipes.length - 1;
+    msg.mes = text;
+    c.updateMessageBlock(0, msg);
+    try { c.swipe?.refresh?.(true); } catch { /* ignore */ }
+    await c.saveChat();
+    return true;
+}
+
+let scenarioBusy = false;
+
+async function createScenario() {
+    if (scenarioBusy || isGenerating()) return;
+    const c = ctx();
+    if (!c.chat?.length || !c.chat[0] || c.chat[0].is_user) {
+        toastr.warning(tr('scenarioNoChar'));
+        return;
+    }
+    let suggestion;
+    try {
+        suggestion = await c.callGenericPopup(
+            tr('scenarioPromptText'),
+            c.POPUP_TYPE.INPUT,
+            '',
+            { rows: 3, placeholder: tr('scenarioPlaceholder'), okButton: tr('scenarioOk'), cancelButton: tr('cancel') },
+        );
+    } catch (e) {
+        console.error('[soraya] scenario prompt failed', e);
+        return;
+    }
+    if (suggestion === null || suggestion === undefined || suggestion === false) return;
+    const idea = String(suggestion).trim();
+    if (!idea) {
+        toastr.warning(tr('scenarioNeedSuggestion'));
+        return;
+    }
+
+    const fields = (typeof c.getCharacterCardFields === 'function' ? c.getCharacterCardFields() : {}) || {};
+    const name = String(c.name2 || '').trim() || tr('userFallback');
+    const { systemPrompt, prompt } = buildScenarioPrompt({
+        name,
+        description: fields.description,
+        personality: fields.personality,
+        scenario: fields.scenario,
+        firstMessage: fields.firstMessage,
+        suggestion: idea,
+    });
+
+    scenarioBusy = true;
+    document.body.classList.add('ton-scenario-busy');
+    const btn = document.querySelector('#chat .ton-firstbar [data-ton-first="scenario"]');
+    if (btn) btn.disabled = true;
+    toastr.info(tr('scenarioGenerating'), '', { timeOut: 4000 });
+    let text = '';
+    try {
+        text = await c.generateRaw({ systemPrompt, prompt, responseLength: 800 });
+    } catch (e) {
+        console.error('[soraya] scenario generation failed', e);
+        toastr.error(tr('scenarioFailed'));
+    } finally {
+        scenarioBusy = false;
+        document.body.classList.remove('ton-scenario-busy');
+        const b = document.querySelector('#chat .ton-firstbar [data-ton-first="scenario"]');
+        if (b) b.disabled = false;
+    }
+    text = String(text || '').trim();
+    if (!text) return;
+    const ok = await applyScenarioToFirstMessage(text);
+    if (ok) toastr.success(tr('scenarioDone'));
+}
+
 let decorateTimer = null;
 function scheduleDecorate() {
     clearTimeout(decorateTimer);
-    decorateTimer = setTimeout(() => { decorateParagraphs(); decorateMemoryButtons(); updateActions(); }, 120);
+    decorateTimer = setTimeout(() => { decorateParagraphs(); decorateFirstMessage(); decorateMemoryButtons(); updateActions(); }, 120);
 }
 
 function isOverlayPanel() {
@@ -726,23 +1439,10 @@ function renderChatSide() {
 function renderExplore() {
     renderHero();
     renderChips();
-    renderGrid();
-}
-
-function profileCard(ch, i) {
-    const tags = charTags(ch).slice(0, 3).map(t => `<span class="ton-tag">${esc(t.name)}</span>`).join('');
-    const last = relativeDate(ch.date_last_chat);
-    return `
-    <article class="ton-card" data-chid="${i}" tabindex="0">
-        <img loading="lazy" src="${charImageUrl(ch)}" alt="">
-        <div class="ton-card-shade"></div>
-        <div class="ton-card-body">
-            ${last ? `<div class="ton-card-meta"><i class="fa-regular fa-comment"></i> ${last}</div>` : ''}
-            <h3>${esc(ch.name)}</h3>
-            <p>${esc(tagline(ch))}</p>
-            <div class="ton-card-tags">${tags}</div>
-        </div>
-    </article>`;
+    bindStore();
+    renderSuggested();
+    renderRecentCharacters();
+    renderWorlds();
 }
 
 function renderProfilePage() {
@@ -762,11 +1462,10 @@ function renderProfilePage() {
     else list = all;
     $('#ton-profile .ton-ptab').removeClass('active');
     $(`#ton-profile .ton-ptab[data-ptab="${state.profileTab}"]`).addClass('active');
-    const cards = list.map(ch => profileCard(ch, all.indexOf(ch))).join('');
-    const create = state.profileTab === 'creations'
-        ? `<article class="ton-card ton-card-new" data-action="create" tabindex="0"><div class="ton-new-inner"><i class="fa-solid fa-plus"></i><span>${tr('newCharacter')}</span></div></article>`
-        : '';
+    const cards = list.map(ch => cardHtml(ch, all.indexOf(ch))).join('');
+    const create = state.profileTab === 'creations' ? createCardHtml() : '';
     const emptyMsg = state.profileTab === 'collect' ? tr('noCollect') : state.profileTab === 'gallery' ? tr('noGallery') : tr('noCharacters');
+    $('#ton-profile .ton-phub-btn[data-action="store"]').toggle(storeReady());
     $('#ton-profile .ton-profile-grid').html(cards + create + (list.length ? '' : `<div class="ton-empty">${esc(emptyMsg)}</div>`));
 }
 
@@ -808,19 +1507,27 @@ function renderSettingsPage() {
 }
 
 // A separate "recent chats" view inside the Explore column, distinct from the character grid.
+// On phones it is the Chats screen: two tabs (recent chats / all characters) and a search field.
 function renderRecentList() {
     const c = ctx();
-    const list = c.characters
-        .map((ch, i) => ({ ch, i }))
-        .filter(({ ch }) => ch.date_last_chat)
-        .sort((a, b) => b.ch.date_last_chat - a.ch.date_last_chat);
+    const isChars = state.chatsTab === 'chars';
+    const q = state.chatSearch.trim().toLowerCase();
+    let list = c.characters.map((ch, i) => ({ ch, i }));
+    if (!isChars) list = list.filter(({ ch }) => ch.date_last_chat);
+    list.sort((a, b) => (b.ch.date_last_chat || 0) - (a.ch.date_last_chat || 0));
+    if (q) list = list.filter(({ ch }) => `${ch.name} ${tagline(ch)}`.toLowerCase().includes(q));
+
+    $('#soraya-recent .ton-mtab').removeClass('active');
+    $(`#soraya-recent .ton-mtab[data-mtab="${state.chatsTab}"]`).addClass('active');
+
     const $list = $('#soraya-recent .soraya-recent-list').empty();
     if (!list.length) {
-        $list.html(`<div class="ton-empty">${tr('noRecent')}</div>`);
+        $list.html(`<div class="ton-empty">${tr(isChars ? 'noCharacters' : 'noRecent')}</div>`);
         return;
     }
+    const current = String(c.characterId ?? '');
     $list.html(list.map(({ ch, i }) => `
-        <button class="soraya-recent-item" data-chid="${i}">
+        <button class="soraya-recent-item${String(i) === current ? ' active' : ''}" data-chid="${i}">
             <img src="${charImageUrl(ch)}" alt="">
             <div class="soraya-recent-body">
                 <b>${esc(ch.name)}</b>
@@ -828,6 +1535,100 @@ function renderRecentList() {
             </div>
             <span class="soraya-recent-date">${relativeDate(ch.date_last_chat)}</span>
         </button>`).join(''));
+}
+
+function renderChatHead() {
+    const $head = $('#ton-mchat-head');
+    if (!$head.length) return;
+    const c = ctx();
+    const ch = c.characters?.[c.characterId];
+    $head.find('.ton-mname').text(String(c.name2 || ch?.name || '').trim());
+    $head.find('.ton-mavatar').attr('src', ch ? charImageUrl(ch) : 'img/ai4.png');
+    $head.find('.ton-msub span').text(String(c.name1 || tr('userFallback')));
+}
+
+// The AI Response PRO extension owns the state; this only mirrors its button.
+function renderInputTools() {
+    const $tools = $('#ton-inputtools');
+    if (!$tools.length) return;
+    const c = ctx();
+    $tools.find('[data-action="persona-sheet"] .ton-itool-avatar').attr('src', getUserAvatarUrl());
+    $tools.find('[data-action="persona-sheet"] .ton-itool-label').text(String(c.name1 || tr('userFallback')));
+
+    const arp = document.getElementById('arp-open');
+    const $arp = $tools.find('[data-action="arp"]');
+    if (!arp) { $arp.hide(); return; }
+    const title = arp.getAttribute('title') || '';
+    const active = title.match(/^سبک پاسخ:\s*(.+)$/);
+    $arp.show()
+        .toggleClass('on', arp.classList.contains('arp-active'))
+        .find('.ton-itool-label').text(active ? active[1].trim() : tr('arpDefault'));
+}
+
+function setQuickReplyVisible(visible) {
+    document.body.classList.toggle('ton-qr-hidden', !visible);
+    const button = document.querySelector('#ton-inputtools [data-action="quick-reply"]');
+    if (!button) return;
+    const label = tr(visible ? 'quickReplyHide' : 'quickReplyShow');
+    button.setAttribute('aria-label', label);
+    button.setAttribute('title', label);
+    button.setAttribute('aria-pressed', String(visible));
+}
+
+// The extension inserts its button after this theme loads, so watch for it once.
+function watchArpButton() {
+    const form = document.getElementById('send_form');
+    if (!form) return;
+    let seen = false;
+    const check = () => {
+        const arp = document.getElementById('arp-open');
+        if (Boolean(arp) === seen) return;
+        seen = Boolean(arp);
+        if (arp) {
+            new MutationObserver(() => renderInputTools())
+                .observe(arp, { attributes: true, attributeFilter: ['class', 'title'] });
+        }
+        renderInputTools();
+    };
+    new MutationObserver(check).observe(form, { childList: true, subtree: true });
+    check();
+}
+
+function closePersonaSheet() {
+    document.getElementById('ton-psheet')?.remove();
+}
+
+async function openPersonaSheet() {
+    closePersonaSheet();
+    const c = ctx();
+    let avatars = [];
+    try { avatars = await personas.getUserAvatars(false); } catch { avatars = []; }
+    if (!Array.isArray(avatars)) avatars = [];
+    const names = c.powerUserSettings?.personas || {};
+    const active = personas.user_avatar;
+    const rows = avatars.map(avatar => `
+        <button type="button" class="ton-psheet-item${avatar === active ? ' active' : ''}" data-avatar="${esc(avatar)}">
+            <img src="User Avatars/${encodeURIComponent(avatar)}" alt="">
+            <span>${esc(names[avatar] || String(avatar).replace(/\.[^.]+$/, ''))}</span>
+            <i class="fa-solid fa-check"></i>
+        </button>`).join('');
+    const sheet = document.createElement('div');
+    sheet.id = 'ton-psheet';
+    sheet.innerHTML = `
+        <div class="ton-psheet-backdrop" data-action="persona-close"></div>
+        <div class="ton-psheet-panel" role="dialog" aria-modal="true" dir="${DIR}" lang="${LANG}">
+            <div class="ton-psheet-grab"></div>
+            <h3>${tr('personaSheetTitle')}</h3>
+            <div class="ton-psheet-list">${rows || `<div class="ton-empty">${tr('noPersonas')}</div>`}</div>
+            <button type="button" class="ton-psheet-manage" data-action="persona-manage"><i class="fa-solid fa-gear"></i> ${tr('personaManage')}</button>
+        </div>`;
+    document.body.append(sheet);
+}
+
+function openStore() {
+    const store = storeApi();
+    if (!store || (typeof store.isEnabled === 'function' && !store.isEnabled())) { toastr.info(tr('storeOff')); return; }
+    store.open();
 }
 
 function hasActiveChat() {
@@ -840,6 +1641,7 @@ function setView(view) {
         toastr.info(tr('pickCharacter'));
         view = 'explore';
     }
+    if (view === 'chat' && state.view !== 'chat') state.prevView = state.view;
     state.view = view;
     const content = view !== 'chat';
     document.body.classList.toggle('ton-view-chat', view === 'chat');
@@ -853,6 +1655,8 @@ function setView(view) {
     if (view === 'profile') renderProfilePage();
     if (view === 'settings') renderSettingsPage();
     renderChatSide();
+    renderChatHead();
+    renderInputTools();
     syncActive();
 }
 
@@ -916,10 +1720,105 @@ function bindEvents() {
         }
     });
 
+    // Phone bottom bar: the centre button creates a character.
+    $(document).on('click', '#ton-side .ton-fab', () => { closeAllDrawers(); createCharacter(); });
+
+    // Chats screen (phones): tabs and search.
+    $(document).on('click', '#soraya-recent .ton-mtab', function () {
+        state.chatsTab = String($(this).data('mtab')) === 'chars' ? 'chars' : 'chats';
+        renderRecentList();
+    });
+    $(document).on('click', '#soraya-recent [data-action="chat-search"]', () => {
+        const $box = $('#soraya-recent .ton-msearch');
+        const show = Boolean($box.prop('hidden'));
+        $box.prop('hidden', !show);
+        if (show) { $box.find('input').trigger('focus'); return; }
+        state.chatSearch = '';
+        $box.find('input').val('');
+        renderRecentList();
+    });
+    $(document).on('input', '#soraya-recent .ton-msearch input', function () {
+        state.chatSearch = this.value;
+        renderRecentList();
+    });
+
+    // Chat header (phones).
+    $(document).on('click', '#ton-mchat-head [data-action="back"]', () => {
+        closeAllDrawers();
+        setView(state.prevView || 'recent');
+    });
+    $(document).on('click', '#ton-mchat-head [data-action="char-panel"]', () => {
+        document.getElementById('ton-cp-toggle')?.click();
+    });
+
+    // Message box tools (phones).
+    $(document).on('click', '#ton-inputtools [data-action="persona-sheet"]', () => { openPersonaSheet(); });
+    $(document).on('click', '#ton-inputtools [data-action="arp"]', () => { document.getElementById('arp-open')?.click(); });
+    $(document).on('click', '#ton-inputtools [data-action="quick-reply"]', () => {
+        const visible = document.body.classList.contains('ton-qr-hidden');
+        setQuickReplyVisible(visible);
+        try { localStorage.setItem('ton_quick_reply_hidden', visible ? '0' : '1'); } catch { }
+    });
+    $(document).on('click', '#ton-psheet [data-action="persona-close"]', closePersonaSheet);
+    $(document).on('click', '#ton-psheet [data-action="persona-manage"]', () => {
+        closePersonaSheet();
+        closeAllDrawers();
+        toggleDrawer('personas');
+    });
+    $(document).on('click', '#ton-psheet .ton-psheet-item', async function () {
+        const avatar = String($(this).attr('data-avatar') || '');
+        closePersonaSheet();
+        if (!avatar || avatar === personas.user_avatar) return;
+        try { await personas.setUserAvatar(avatar); } catch (error) { console.warn('Soraya: persona switch failed', error); }
+        renderInputTools();
+        renderChatHead();
+    });
+
+    // Profile hub (phones): settings, current chat, store, personas, worlds.
+    $(document).on('click', '#ton-profile .ton-pgear', () => { closeAllDrawers(); setView('settings'); });
+    $(document).on('click', '#ton-profile .ton-phub-btn', function () {
+        const action = String($(this).data('action'));
+        closeAllDrawers();
+        if (action === 'store') { openStore(); return; }
+        if (action === 'drawer') { toggleDrawer(String($(this).data('key'))); return; }
+        setView('chat');
+    });
+
+    // Explore sort (phones): last chat <-> name.
+    $(document).on('click', '#ton-explore .ton-sort', () => {
+        state.exploreSort = state.exploreSort === 'name' ? 'recent' : 'name';
+        renderRecentCharacters();
+    });
+
     $(document).on('click keydown', '#ton-explore .ton-card, #ton-profile .ton-card', function (e) {
-        if (e.type === 'keydown' && e.key !== 'Enter') return;
+        if (e.type === 'keydown' && (e.key !== 'Enter' || e.target !== this)) return;
         if ($(this).data('action') === 'create') return createCharacter();
-        openCharacter($(this).data('chid'));
+        if (this.hasAttribute('data-store-id')) return importStoreCard(this);
+        if (this.hasAttribute('data-world')) return openWorld(this.getAttribute('data-world'));
+        if (this.hasAttribute('data-chid')) openCharacter(this.getAttribute('data-chid'));
+    });
+    $(document).on('click', '#ton-explore [data-action="store-refresh"]', async (event) => {
+        event.stopPropagation();
+        const store = storeApi();
+        if (!store) return;
+        try {
+            if (typeof store.refreshCatalog === 'function') await store.refreshCatalog();
+            else if (typeof store.loadCatalog === 'function') await store.loadCatalog(undefined, { force: true });
+        } catch (error) {
+            console.warn('Soraya: store refresh failed', error);
+        }
+        renderExplore();
+    });
+    $(document).on('click', '#ton-explore [data-action="store-manage"]', () => openStore());
+    $(document).on('click', '#ton-explore [data-action="worlds-manage"]', () => { closeAllDrawers(); toggleDrawer('worlds'); });
+    $(document).on('click', '#ton-explore [data-action="world-cover"]', function (event) {
+        event.stopPropagation();
+        pickWorldCover(this.getAttribute('data-world'));
+    });
+    $(document).on('click', '#ton-explore [data-action="world-cover-remove"]', function (event) {
+        event.stopPropagation();
+        setWorldCover(this.getAttribute('data-world'), '');
+        renderWorlds();
     });
     $(document).on('click', '#ton-explore .ton-hero-btn', function () { openCharacter($(this).attr('data-chid')); });
     $(document).on('click', '#ton-side .ton-chat-item', function () { openCharacter($(this).data('chid')); });
@@ -968,6 +1867,14 @@ function bindEvents() {
             toastr.error(tr('copyFail'));
         }
     });
+    $(document).on('click', '#chat .ton-firstbar [data-ton-first]', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (this.disabled) return;
+        const action = $(this).data('tonFirst');
+        if (action === 'edit') editFirstMessage();
+        else if (action === 'scenario') createScenario();
+    });
     $(document).on('click', '#ton-actions [data-action]', function (e) {
         e.preventDefault();
         if (this.disabled || isGenerating() || state.replying) return;
@@ -981,10 +1888,19 @@ function bindEvents() {
     });
     $(document).on('click', '#ton-explore .ton-chip', function () {
         state.filter = String($(this).data('filter'));
-        renderChips(); renderGrid();
+        renderChips(); renderRecentCharacters();
     });
     $(document).on('input', '#ton-explore .ton-search input', function () {
-        state.search = this.value; renderGrid();
+        state.search = this.value;
+        renderSuggested();
+        renderRecentCharacters();
+        renderWorlds();
+    });
+
+    document.addEventListener('soraya-store-change', () => {
+        bindStore();
+        if (state.view === 'explore') renderExplore();
+        else if (state.view === 'profile') renderProfilePage();
     });
 
     const { eventSource, eventTypes } = ctx();
@@ -993,10 +1909,18 @@ function bindEvents() {
         if (hasActiveChat() && state.pendingInit !== true) setView('chat');
         else if (state.view === 'explore') renderExplore();
         renderProfile();
+        renderChatHead();
+        renderInputTools();
         setTimeout(scheduleDecorate, 200);
     });
     for (const ev of [eventTypes.CHARACTER_EDITED, eventTypes.CHARACTER_DELETED, eventTypes.CHARACTER_RENAMED, eventTypes.CHARACTER_PAGE_LOADED]) {
         if (ev) eventSource.on(ev, () => { if (state.view === 'explore') renderExplore(); else if (state.view === 'profile') renderProfilePage(); });
+    }
+    if (eventTypes.WORLDINFO_UPDATED) {
+        eventSource.on(eventTypes.WORLDINFO_UPDATED, () => {
+            worldInfoCache.clear();
+            if (state.view === 'explore') renderWorlds();
+        });
     }
     for (const ev of ['MESSAGE_RECEIVED', 'MESSAGE_SENT', 'MESSAGE_DELETED', 'MESSAGE_SWIPED', 'GENERATION_STARTED', 'GENERATION_ENDED', 'GENERATION_STOPPED', 'CHARACTER_MESSAGE_RENDERED', 'USER_MESSAGE_RENDERED']) {
         if (!eventTypes[ev]) continue;
@@ -1018,8 +1942,9 @@ function bindEvents() {
     for (const ev of ['GENERATION_ENDED', 'MESSAGE_RECEIVED']) {
         if (eventTypes[ev]) eventSource.on(eventTypes[ev], () => setTimeout(renderChatList, 300));
     }
-    if (eventTypes.PERSONA_CHANGED) eventSource.on(eventTypes.PERSONA_CHANGED, renderProfile);
-    eventSource.on(eventTypes.SETTINGS_UPDATED, renderProfile);
+    const refreshPersona = () => { renderProfile(); renderInputTools(); renderChatHead(); };
+    if (eventTypes.PERSONA_CHANGED) eventSource.on(eventTypes.PERSONA_CHANGED, refreshPersona);
+    eventSource.on(eventTypes.SETTINGS_UPDATED, refreshPersona);
 
     // Keep sidebar highlight in sync when drawers open/close by other means.
     const obs = new MutationObserver(() => syncActive());
@@ -1383,10 +2308,14 @@ function registerMemoryCommands() {
 jQuery(() => {
     document.body.classList.add('ton-layout');
     detectDir();
-    $('body').append(sidebarHtml()).append(exploreHtml()).append(profileHtml()).append(settingsHtml()).append(charPanelHtml());
+    $('body').append(sidebarHtml()).append(exploreHtml()).append(profileHtml()).append(settingsHtml()).append(charPanelHtml()).append(chatHeadHtml());
     $('#form_sheld').before(actionsHtml());
+    $('#send_form #nonQRFormItems').after(inputToolsHtml());
+    initAsteriskButton();
+    try { setQuickReplyVisible(localStorage.getItem('ton_quick_reply_hidden') !== '1'); } catch { setQuickReplyVisible(true); }
     applyPanelPref();
     initSwipeGuard();
+    watchArpButton();
     const cpMq = window.matchMedia('(max-width: 1300px)');
     const onCpMq = () => applyPanelPref();
     if (cpMq.addEventListener) cpMq.addEventListener('change', onCpMq);
@@ -1410,6 +2339,9 @@ jQuery(() => {
     }
 
     bindEvents();
+    if (!findExtension('soraya-store')?.enabled) {
+        initStore().catch(error => console.error('[soraya_store] init failed', error));
+    }
     state.pendingInit = true;
     setView('explore');
     renderProfile();

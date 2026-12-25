@@ -1,0 +1,1745 @@
+/* ── صندوقچه ثریا ───────────────────────────────────────────────
+   Theme: "Thuraya" — midnight ink, gold starlight, glass panels.
+   Everything is scoped under .soraya-app so SillyTavern is untouched.
+   ─────────────────────────────────────────────────────────────── */
+
+.soraya-app {
+    --s-bg-0: #05080f;
+    --s-bg-1: #0a1120;
+    --s-bg-2: #0e1729;
+    --s-panel: rgba(13, 20, 36, 0.92);
+    --s-panel-2: rgba(20, 29, 49, 0.72);
+    --s-line: rgba(232, 195, 122, 0.16);
+    --s-line-strong: rgba(232, 195, 122, 0.42);
+    --s-gold: #e8c37a;
+    --s-gold-2: #c79a4d;
+    --s-gold-soft: rgba(232, 195, 122, 0.12);
+    --s-teal: #5fd3c4;
+    --s-text: #e9edf7;
+    --s-text-dim: #9aa6c0;
+    --s-text-faint: #6b7794;
+    --s-danger: #ff8a8a;
+    --s-shadow: 0 42px 120px rgba(0, 0, 0, 0.62);
+    --s-radius: 26px;
+    --s-font: "Vazirmatn", "Vazir", "IRANSansX", "Segoe UI", Tahoma, sans-serif;
+
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 4200;
+    display: grid;
+    place-items: center;
+    padding: clamp(0px, 3vh, 34px) clamp(0px, 2vw, 26px);
+    font-family: var(--s-font);
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--s-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+.soraya-app[hidden] {
+    display: none !important;
+}
+
+.soraya-app *,
+.soraya-app *::before,
+.soraya-app *::after {
+    box-sizing: border-box;
+}
+
+.soraya-app button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.soraya-app svg {
+    width: 1.15em;
+    height: 1.15em;
+    display: block;
+}
+
+body.soraya-lock {
+    overflow: hidden;
+}
+
+/* ── backdrop ─────────────────────────────────────────────── */
+.soraya-backdrop {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(1200px 700px at 78% -10%, rgba(95, 211, 196, 0.12), transparent 62%),
+        radial-gradient(900px 600px at 12% 108%, rgba(232, 195, 122, 0.1), transparent 60%),
+        rgba(3, 6, 12, 0.78);
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    opacity: 0;
+    transition: opacity 0.26s ease;
+}
+
+.soraya-app.is-open .soraya-backdrop {
+    opacity: 1;
+}
+
+/* ── panel ────────────────────────────────────────────────── */
+.soraya-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(1180px, 100%);
+    height: min(880px, 100%);
+    overflow: hidden;
+    border-radius: var(--s-radius);
+    border: 1px solid var(--s-line);
+    background:
+        linear-gradient(168deg, rgba(255, 255, 255, 0.045), transparent 34%),
+        linear-gradient(200deg, var(--s-bg-2) 0%, var(--s-bg-1) 52%, var(--s-bg-0) 100%);
+    box-shadow: var(--s-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transform: translateY(14px) scale(0.985);
+    opacity: 0;
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.24s ease;
+}
+
+.soraya-app.is-open .soraya-panel {
+    transform: none;
+    opacity: 1;
+}
+
+.soraya-stars {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(1.4px 1.4px at 12% 18%, rgba(255, 255, 255, 0.55), transparent 60%),
+        radial-gradient(1.2px 1.2px at 28% 62%, rgba(232, 195, 122, 0.5), transparent 60%),
+        radial-gradient(1.6px 1.6px at 44% 12%, rgba(255, 255, 255, 0.35), transparent 60%),
+        radial-gradient(1.2px 1.2px at 63% 44%, rgba(95, 211, 196, 0.45), transparent 60%),
+        radial-gradient(1.5px 1.5px at 78% 22%, rgba(255, 255, 255, 0.4), transparent 60%),
+        radial-gradient(1.2px 1.2px at 88% 68%, rgba(232, 195, 122, 0.4), transparent 60%),
+        radial-gradient(1.3px 1.3px at 52% 82%, rgba(255, 255, 255, 0.28), transparent 60%);
+    opacity: 0.7;
+    mix-blend-mode: screen;
+}
+
+/* ── header ───────────────────────────────────────────────── */
+.soraya-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 22px 26px 16px;
+}
+
+.soraya-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.soraya-mark {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    flex: none;
+    border-radius: 16px;
+    color: var(--s-gold);
+    border: 1px solid var(--s-line-strong);
+    background:
+        radial-gradient(120% 120% at 30% 20%, rgba(232, 195, 122, 0.22), transparent 60%),
+        rgba(9, 14, 26, 0.8);
+    box-shadow: 0 10px 30px rgba(232, 195, 122, 0.12), inset 0 0 24px rgba(232, 195, 122, 0.08);
+}
+
+.soraya-mark svg {
+    width: 32px;
+    height: 32px;
+    animation: soraya-twinkle 5.5s ease-in-out infinite;
+}
+
+@keyframes soraya-twinkle {
+    0%, 100% { opacity: 0.85; filter: drop-shadow(0 0 0 rgba(232, 195, 122, 0)); }
+    50% { opacity: 1; filter: drop-shadow(0 0 8px rgba(232, 195, 122, 0.55)); }
+}
+
+.soraya-brand-text {
+    min-width: 0;
+}
+
+.soraya-brand-text h1 {
+    margin: 0;
+    font-size: clamp(19px, 2.2vw, 24px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    background: linear-gradient(100deg, #fff 10%, var(--s-gold) 55%, var(--s-gold-2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.soraya-brand-text p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--s-text-faint);
+    letter-spacing: 0.02em;
+}
+
+.soraya-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.soraya-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: clamp(150px, 24vw, 300px);
+    padding: 0 14px;
+    height: 42px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--s-text-faint);
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.soraya-search:focus-within {
+    border-color: var(--s-line-strong);
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 0 0 4px rgba(232, 195, 122, 0.08);
+}
+
+.soraya-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--s-text);
+    font: inherit;
+    font-size: 13.5px;
+}
+
+.soraya-search input::placeholder {
+    color: var(--s-text-faint);
+}
+
+.soraya-search input::-webkit-search-cancel-button {
+    filter: invert(0.7);
+}
+
+.soraya-icon-btn {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--s-text-dim);
+    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.soraya-icon-btn:hover {
+    color: var(--s-gold);
+    border-color: var(--s-line-strong);
+    background: var(--s-gold-soft);
+    transform: translateY(-1px);
+}
+
+.soraya-icon-btn:focus-visible,
+.soraya-card-main:focus-visible,
+.soraya-card-more:focus-visible,
+.soraya-btn:focus-visible,
+.soraya-tabs button:focus-visible {
+    outline: 2px solid var(--s-gold);
+    outline-offset: 2px;
+}
+
+.soraya-close:hover {
+    color: var(--s-danger);
+    border-color: rgba(255, 138, 138, 0.4);
+    background: rgba(255, 138, 138, 0.1);
+}
+
+/* ── tabs ─────────────────────────────────────────────────── */
+.soraya-tabs {
+    position: relative;
+    display: flex;
+    gap: 6px;
+    padding: 0 26px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.soraya-tabs button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 4px 13px;
+    margin-inline-end: 18px;
+    border: 0;
+    background: transparent;
+    color: var(--s-text-faint);
+    font-size: 14px;
+    font-weight: 700;
+    transition: color 0.18s ease;
+}
+
+.soraya-tabs button::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--s-gold), transparent);
+    opacity: 0;
+    transform: scaleX(0.4);
+    transition: opacity 0.2s ease, transform 0.24s ease;
+}
+
+.soraya-tabs button:hover {
+    color: var(--s-text);
+}
+
+.soraya-tabs button.is-active {
+    color: var(--s-gold);
+}
+
+.soraya-tabs button.is-active::after {
+    opacity: 1;
+    transform: none;
+}
+
+.soraya-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--s-text-dim);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.soraya-count:empty {
+    display: none;
+}
+
+/* ── body / grid ──────────────────────────────────────────── */
+.soraya-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 22px 26px 26px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(232, 195, 122, 0.28) transparent;
+}
+
+.soraya-body::-webkit-scrollbar {
+    width: 10px;
+}
+
+.soraya-body::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+    background-color: rgba(232, 195, 122, 0.28);
+}
+
+.soraya-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+    gap: 18px;
+}
+
+.soraya-grid[hidden] {
+    display: none;
+}
+
+/* ── card ─────────────────────────────────────────────────── */
+.soraya-card {
+    position: relative;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+    overflow: hidden;
+    transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+    animation: soraya-rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes soraya-rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+
+.soraya-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--s-line-strong);
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(232, 195, 122, 0.12);
+}
+
+.soraya-card-main {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: start;
+}
+
+.soraya-cover {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background:
+        radial-gradient(120% 90% at 50% 0%, rgba(232, 195, 122, 0.22), transparent 62%),
+        linear-gradient(160deg, #16203a, #0a0f1c);
+}
+
+.soraya-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 42%, rgba(5, 8, 15, 0.72) 100%);
+    pointer-events: none;
+}
+
+.soraya-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.3s ease;
+}
+
+.soraya-card:hover .soraya-cover img {
+    transform: scale(1.045);
+    filter: saturate(1.06);
+}
+
+.soraya-cover[data-initial]:not(:has(img))::before,
+.soraya-sheet-cover[data-initial]:not(:has(img))::before {
+    content: attr(data-initial);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 54px;
+    font-weight: 800;
+    color: rgba(232, 195, 122, 0.55);
+}
+
+.soraya-card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px 14px;
+}
+
+.soraya-card-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--s-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.soraya-card-tagline {
+    font-size: 12px;
+    font-style: normal;
+    color: var(--s-text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.soraya-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.soraya-card-meta .soraya-tags {
+    margin-top: 4px;
+}
+
+.soraya-tag {
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(95, 211, 196, 0.22);
+    background: rgba(95, 211, 196, 0.08);
+    color: #9fe6dc;
+    font-size: 10.5px;
+    line-height: 1.7;
+    white-space: nowrap;
+}
+
+.soraya-card-more {
+    position: absolute;
+    top: 10px;
+    inset-inline-end: 10px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(6, 10, 18, 0.62);
+    color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease;
+}
+
+.soraya-card:hover .soraya-card-more,
+.soraya-card:focus-within .soraya-card-more {
+    opacity: 1;
+    transform: none;
+}
+
+.soraya-card-more:hover {
+    color: var(--s-gold);
+    border-color: var(--s-line-strong);
+}
+
+.soraya-card-busy {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: rgba(5, 8, 15, 0.72);
+    backdrop-filter: blur(4px);
+    color: var(--s-gold);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.soraya-card.is-busy .soraya-card-busy {
+    display: flex;
+}
+
+.soraya-card.is-busy .soraya-card-main {
+    cursor: progress;
+}
+
+/* ── spinner / states ─────────────────────────────────────── */
+.soraya-spinner {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid rgba(232, 195, 122, 0.22);
+    border-top-color: var(--s-gold);
+    animation: soraya-spin 0.8s linear infinite;
+}
+
+@keyframes soraya-spin {
+    to { transform: rotate(360deg); }
+}
+
+.soraya-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 320px;
+    text-align: center;
+    color: var(--s-text-dim);
+}
+
+.soraya-state[hidden] {
+    display: none;
+}
+
+.soraya-state-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--s-text);
+}
+
+.soraya-state p {
+    margin: 0;
+    max-width: 42ch;
+    font-size: 13px;
+}
+
+.soraya-error-text {
+    color: var(--s-danger) !important;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 12px !important;
+    direction: ltr;
+    word-break: break-word;
+}
+
+/* ── footer ───────────────────────────────────────────────── */
+.soraya-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 26px 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(4, 7, 13, 0.4);
+    font-size: 11.5px;
+    color: var(--s-text-faint);
+}
+
+.soraya-status {
+    color: var(--s-text-dim);
+}
+
+/* ── buttons ──────────────────────────────────────────────── */
+.soraya-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 13.5px;
+    font-weight: 800;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.soraya-btn-primary {
+    color: #1a1206;
+    background: linear-gradient(135deg, #f3d79b, var(--s-gold) 45%, var(--s-gold-2));
+    box-shadow: 0 12px 28px rgba(232, 195, 122, 0.22);
+}
+
+.soraya-btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 16px 34px rgba(232, 195, 122, 0.3);
+}
+
+.soraya-btn-ghost {
+    color: var(--s-text-dim);
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.soraya-btn-ghost:hover {
+    color: var(--s-text);
+    border-color: rgba(255, 255, 255, 0.24);
+}
+
+.soraya-btn:disabled {
+    opacity: 0.55;
+    cursor: progress;
+    transform: none;
+}
+
+/* ── sheet (details / settings) ───────────────────────────── */
+.soraya-sheet {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.soraya-sheet[hidden] {
+    display: none;
+}
+
+.soraya-sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(3, 6, 12, 0.66);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.soraya-sheet.is-open .soraya-sheet-backdrop {
+    opacity: 1;
+}
+
+.soraya-sheet-panel {
+    position: relative;
+    width: min(560px, 100%);
+    max-height: min(760px, 100%);
+    overflow-y: auto;
+    padding: 22px;
+    border-radius: 22px;
+    border: 1px solid var(--s-line);
+    background: linear-gradient(170deg, #131d33, #0a101d 70%);
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+    transform: translateY(10px) scale(0.99);
+    opacity: 0;
+    transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(232, 195, 122, 0.28) transparent;
+}
+
+.soraya-sheet.is-open .soraya-sheet-panel {
+    transform: none;
+    opacity: 1;
+}
+
+.soraya-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.soraya-sheet-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--s-text-dim);
+    letter-spacing: 0.03em;
+}
+
+.soraya-sheet-body {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+}
+
+.soraya-sheet-cover {
+    position: relative;
+    flex: none;
+    width: 150px;
+    aspect-ratio: 3 / 4;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: linear-gradient(160deg, #16203a, #0a0f1c);
+}
+
+.soraya-sheet-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.soraya-sheet-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.soraya-sheet-info h3 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.soraya-sheet-tagline {
+    margin: 0;
+    color: var(--s-gold);
+    font-size: 13px;
+}
+
+.soraya-sheet-meta {
+    margin: 0;
+    color: var(--s-text-faint);
+    font-size: 11.5px;
+}
+
+.soraya-sheet-description {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.025);
+    color: var(--s-text-dim);
+    font-size: 13px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.soraya-sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.soraya-sheet-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.soraya-sheet-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--s-text-dim);
+}
+
+.soraya-sheet-form input {
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.28);
+    color: var(--s-text);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.soraya-sheet-form input:focus {
+    border-color: var(--s-line-strong);
+    box-shadow: 0 0 0 4px rgba(232, 195, 122, 0.08);
+}
+
+.soraya-sheet-hint {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--s-text-faint);
+    line-height: 1.8;
+}
+
+/* ── sync sheet ───────────────────────────────────────────── */
+.soraya-sync-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.soraya-sync-status div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.soraya-sync-status strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--s-text);
+}
+
+.soraya-sync-status span {
+    font-size: 11.5px;
+    color: var(--s-text-faint);
+}
+
+.soraya-sync-dot {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--s-text-faint);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.04);
+}
+
+.soraya-sync-dot[data-on="true"] {
+    background: #6fd6a8;
+    box-shadow: 0 0 0 4px rgba(111, 214, 168, 0.14);
+}
+
+.soraya-toggle {
+    flex-direction: row !important;
+    align-items: center;
+    gap: 10px !important;
+    font-weight: 600 !important;
+    color: var(--s-text) !important;
+    cursor: pointer;
+}
+
+.soraya-toggle input {
+    appearance: none;
+    width: 38px;
+    height: 22px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(0, 0, 0, 0.35);
+    position: relative;
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease;
+}
+
+.soraya-toggle input::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    inset-inline-start: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--s-text-dim);
+    transition: transform 160ms ease, background 160ms ease;
+}
+
+.soraya-toggle input:checked {
+    background: rgba(232, 195, 122, 0.22);
+    border-color: var(--s-line-strong);
+}
+
+.soraya-toggle input:checked::after {
+    transform: translateX(-16px);
+    background: var(--s-accent, #e8c37a);
+}
+
+.soraya-app[dir="rtl"] .soraya-toggle input:checked::after {
+    transform: translateX(-16px);
+}
+
+.soraya-field-hint {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--s-text-faint);
+    line-height: 1.7;
+}
+
+.soraya-sync-progress {
+    margin: 4px 0 0;
+    min-height: 18px;
+    font-size: 11.5px;
+    color: var(--s-text-dim);
+}
+
+/* ── toasts ───────────────────────────────────────────────── */
+.soraya-toasts {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 6;
+}
+
+.soraya-toast {
+    max-width: min(520px, 88%);
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--s-line);
+    background: rgba(10, 16, 28, 0.94);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+    color: var(--s-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.soraya-toast.is-in {
+    opacity: 1;
+    transform: none;
+}
+
+.soraya-toast.is-success {
+    border-color: rgba(95, 211, 196, 0.4);
+    color: #b8f2ea;
+}
+
+.soraya-toast.is-error {
+    border-color: rgba(255, 138, 138, 0.4);
+    color: #ffc4c4;
+}
+
+/* ── dawn theme ───────────────────────────────────────────── */
+.soraya-app[data-theme="dawn"] {
+    --s-bg-0: #efe4d1;
+    --s-bg-1: #f7efe2;
+    --s-bg-2: #fbf6ec;
+    --s-panel: rgba(251, 246, 236, 0.96);
+    --s-panel-2: rgba(255, 252, 246, 0.8);
+    --s-line: rgba(151, 107, 40, 0.2);
+    --s-line-strong: rgba(151, 107, 40, 0.45);
+    --s-gold: #a9772b;
+    --s-gold-2: #7d5518;
+    --s-gold-soft: rgba(169, 119, 43, 0.1);
+    --s-teal: #1f8f83;
+    --s-text: #2a2118;
+    --s-text-dim: #5f5343;
+    --s-text-faint: #8a7a63;
+    --s-danger: #b23a3a;
+    --s-shadow: 0 40px 110px rgba(80, 55, 20, 0.28);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-backdrop {
+    background:
+        radial-gradient(1100px 700px at 80% -10%, rgba(31, 143, 131, 0.12), transparent 60%),
+        radial-gradient(900px 600px at 10% 110%, rgba(169, 119, 43, 0.16), transparent 60%),
+        rgba(237, 227, 210, 0.72);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-panel {
+    background:
+        linear-gradient(168deg, rgba(255, 255, 255, 0.65), transparent 40%),
+        linear-gradient(200deg, var(--s-bg-2), var(--s-bg-1) 55%, var(--s-bg-0));
+    box-shadow: var(--s-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-stars {
+    opacity: 0.25;
+    mix-blend-mode: multiply;
+}
+
+.soraya-app[data-theme="dawn"] .soraya-brand-text h1 {
+    background: linear-gradient(100deg, #3a2c1a 10%, var(--s-gold) 60%, var(--s-gold-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+}
+
+.soraya-app[data-theme="dawn"] .soraya-mark {
+    background:
+        radial-gradient(120% 120% at 30% 20%, rgba(169, 119, 43, 0.18), transparent 60%),
+        rgba(255, 252, 246, 0.9);
+    box-shadow: 0 10px 26px rgba(169, 119, 43, 0.16);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-search,
+.soraya-app[data-theme="dawn"] .soraya-icon-btn {
+    border-color: rgba(42, 33, 24, 0.1);
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-card {
+    border-color: rgba(42, 33, 24, 0.08);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.35));
+}
+
+.soraya-app[data-theme="dawn"] .soraya-cover::after {
+    background: linear-gradient(180deg, transparent 45%, rgba(239, 228, 209, 0.55) 100%);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-tag {
+    border-color: rgba(31, 143, 131, 0.28);
+    background: rgba(31, 143, 131, 0.1);
+    color: #14665d;
+}
+
+.soraya-app[data-theme="dawn"] .soraya-count {
+    background: rgba(42, 33, 24, 0.07);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-footer {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-sheet-panel {
+    background: linear-gradient(170deg, #fffdf8, #f6eddd 75%);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-sheet-description {
+    background: rgba(255, 255, 255, 0.6);
+    border-color: rgba(42, 33, 24, 0.08);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-sheet-form input {
+    background: rgba(255, 255, 255, 0.75);
+    border-color: rgba(42, 33, 24, 0.14);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-sync-status {
+    background: rgba(255, 255, 255, 0.6);
+    border-color: rgba(42, 33, 24, 0.1);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-toggle input {
+    background: rgba(42, 33, 24, 0.12);
+    border-color: rgba(42, 33, 24, 0.18);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-toggle input:checked {
+    background: rgba(192, 143, 61, 0.28);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-toast {
+    background: rgba(255, 253, 248, 0.97);
+}
+
+.soraya-app[data-theme="dawn"] .soraya-btn-primary {
+    color: #fffdf8;
+    background: linear-gradient(135deg, #c08f3d, var(--s-gold) 50%, var(--s-gold-2));
+}
+
+/* ── responsive ───────────────────────────────────────────── */
+@media (max-width: 860px) {
+    .soraya-app {
+        padding: 0;
+    }
+
+    .soraya-panel {
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+        border: 0;
+    }
+
+    .soraya-header {
+        flex-wrap: wrap;
+        padding: 16px 16px 10px;
+    }
+
+    .soraya-tools {
+        width: 100%;
+    }
+
+    .soraya-search {
+        flex: 1;
+        width: auto;
+    }
+
+    .soraya-tabs {
+        padding: 0 16px;
+    }
+
+    .soraya-body {
+        padding: 16px;
+    }
+
+    .soraya-grid {
+        grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+        gap: 12px;
+    }
+
+    .soraya-footer {
+        padding: 10px 16px;
+    }
+
+    .soraya-sheet-body {
+        flex-direction: column;
+    }
+
+    .soraya-sheet-cover {
+        width: 100%;
+        max-width: 200px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .soraya-app *,
+    .soraya-app *::before,
+    .soraya-app *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+}
+
+/* ── صندوقچه ثریا درون تم ثریا (صفحه) ───────────────────────────────
+   When the Soraya theme is active, the store renders as a theme page that reuses
+   the theme's own Explore building blocks (ton-hero, ton-toolbar, ton-chips,
+   ton-search, ton-grid, ton-card), so it looks exactly like the theme. Colours
+   come from the theme tokens with the theme's defaults as fallback, and nothing
+   here needs the network. The modal stylesheet keeps the `soraya-*` namespace;
+   this page uses `ton-store-*` so the two never bleed into each other. */
+
+#ton-store {
+    position: fixed;
+    top: 0;
+    left: var(--tonSide, 250px);
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: none;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 0 0 40px;
+    background: var(--tonBg, #010101);
+    color: var(--tonText, #f1f1f1);
+    font-family: 'Vazirmatn', var(--mainFontFamily, sans-serif);
+}
+
+body.ton-layout[data-ton-dir="rtl"] #ton-store {
+    left: 0;
+    right: var(--tonSide, 250px);
+}
+
+body.ton-store-open #ton-store {
+    display: block;
+}
+
+/* While the store page is open it owns the content area. */
+body.ton-store-open #ton-explore,
+body.ton-store-open #ton-profile,
+body.ton-store-open #ton-settings,
+body.ton-store-open #soraya-recent,
+body.ton-store-open #sheld,
+body.ton-store-open #ton-chatbg,
+body.ton-store-open #ton-charpanel,
+body.ton-store-open #ton-cp-toggle,
+body.ton-store-open #ton-cp-backdrop,
+body.ton-store-open #ton-actions {
+    display: none !important;
+}
+
+#ton-store [hidden] {
+    display: none !important;
+}
+
+#ton-store .ton-store-hero {
+    min-height: 200px;
+}
+
+#ton-store .ton-store-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+#ton-store .ton-store-action {
+    all: unset;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+    background: var(--tonCard, #1b1b1f);
+    border: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+    color: var(--tonText, #f1f1f1);
+    font-size: .95em;
+    transition: background .15s, color .15s;
+}
+
+#ton-store .ton-store-action:hover {
+    background: #26262b;
+}
+
+#ton-store .ton-store-count {
+    margin-inline-start: 6px;
+    font-size: .85em;
+    color: var(--tonMuted, #989cb4);
+}
+
+/* ── cards ─────────────────────────────────────────────────── */
+#ton-store .ton-store-card-main {
+    all: unset;
+    box-sizing: border-box;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    text-align: start;
+}
+
+#ton-store .ton-store-card-busy {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: none;
+    place-items: center;
+    align-content: center;
+    gap: 10px;
+    background: rgba(1, 1, 1, .72);
+    color: #fff;
+    font-size: .92em;
+}
+
+#ton-store .ton-store-card.is-busy .ton-store-card-busy {
+    display: grid;
+}
+
+#ton-store .ton-store-card-more {
+    all: unset;
+    box-sizing: border-box;
+    position: absolute;
+    top: 10px;
+    inset-inline-end: 10px;
+    z-index: 3;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    cursor: pointer;
+    background: rgba(20, 20, 24, .85);
+    border: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+    color: #ddd;
+}
+
+#ton-store .ton-store-card-more:hover {
+    background: rgba(40, 40, 46, .95);
+    color: #fff;
+}
+
+/* ── states / footer ───────────────────────────────────────── */
+#ton-store .ton-store-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 56px 28px;
+    text-align: center;
+    color: var(--tonMuted, #989cb4);
+}
+
+#ton-store .ton-store-state p {
+    margin: 0;
+}
+
+#ton-store .ton-store-state-title {
+    font-size: 1.2em;
+    font-weight: 800;
+    color: var(--tonText, #f1f1f1);
+}
+
+#ton-store .ton-store-spinner {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, .12);
+    border-top-color: var(--tonAccent, #c084fc);
+    animation: ton-store-spin .8s linear infinite;
+}
+
+@keyframes ton-store-spin {
+    to { transform: rotate(360deg); }
+}
+
+#ton-store .ton-store-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 28px 0;
+    color: var(--tonMuted, #989cb4);
+    font-size: .9em;
+}
+
+/* ── sheet (details / settings / sync) ─────────────────────── */
+#ton-store .ton-store-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 3300;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+#ton-store .ton-store-sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, .72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+#ton-store .ton-store-sheet-panel {
+    position: relative;
+    width: min(560px, 100%);
+    max-height: min(760px, 100%);
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 20px 22px 22px;
+    background: var(--tonPanel, #0a0a0c);
+    color: var(--tonText, #f1f1f1);
+    border: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+    border-radius: var(--tonRadius, 16px);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+    transform: translateY(10px);
+    opacity: 0;
+    transition: transform .22s ease, opacity .2s ease;
+}
+
+#ton-store .ton-store-sheet.is-open .ton-store-sheet-panel {
+    transform: none;
+    opacity: 1;
+}
+
+#ton-store .ton-store-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+#ton-store .ton-store-sheet-head h2 {
+    margin: 0;
+    font-size: 1.25em;
+    font-weight: 800;
+}
+
+#ton-store .ton-store-icon-btn {
+    all: unset;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 50%;
+    cursor: pointer;
+    background: var(--tonCard, #1b1b1f);
+    border: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+    color: var(--tonMuted, #989cb4);
+}
+
+#ton-store .ton-store-icon-btn:hover {
+    background: #26262b;
+    color: var(--tonText, #f1f1f1);
+}
+
+#ton-store .ton-store-sheet-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+#ton-store .ton-store-sheet-cover {
+    position: relative;
+    flex: none;
+    width: 120px;
+    aspect-ratio: 3 / 4;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--tonRadius, 16px);
+    background: var(--tonCard, #1b1b1f);
+    color: var(--tonMuted, #989cb4);
+    font-size: 2.4em;
+    font-weight: 800;
+}
+
+#ton-store .ton-store-sheet-cover img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#ton-store .ton-store-sheet-cover[data-initial]:not(:has(img))::before {
+    content: attr(data-initial);
+}
+
+#ton-store .ton-store-sheet-info {
+    flex: 1;
+    min-width: 0;
+}
+
+#ton-store .ton-store-sheet-info h3 {
+    margin: 0 0 6px;
+    font-size: 1.35em;
+    font-weight: 800;
+}
+
+#ton-store .ton-store-sheet-tagline {
+    margin: 0 0 8px;
+    color: #d8d0e6;
+}
+
+#ton-store .ton-store-sheet-meta {
+    margin: 0 0 10px;
+    color: var(--tonMuted, #989cb4);
+    font-size: .9em;
+}
+
+#ton-store .ton-store-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#ton-store .ton-store-tag {
+    font-size: .76em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+    color: #eee;
+}
+
+#ton-store .ton-store-sheet-description {
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    border-radius: var(--tonRadius, 16px);
+    background: var(--tonCard, #1b1b1f);
+    border: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+    line-height: 1.8;
+    white-space: pre-wrap;
+}
+
+#ton-store .ton-store-sheet-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+#ton-store .ton-store-sheet-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: .92em;
+    color: var(--tonMuted, #989cb4);
+}
+
+#ton-store .ton-store-sheet-form input[type="text"],
+#ton-store .ton-store-sheet-form input[type="url"],
+#ton-store .ton-store-sheet-form input[type="password"] {
+    all: unset;
+    box-sizing: border-box;
+    padding: 11px 16px;
+    border-radius: 999px;
+    background: var(--tonCard, #1b1b1f);
+    border: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+    color: var(--tonText, #f1f1f1);
+    font-family: inherit;
+    direction: ltr;
+    text-align: start;
+}
+
+#ton-store .ton-store-sheet-form input:focus-visible {
+    border-color: var(--tonAccent, #c084fc);
+}
+
+#ton-store .ton-store-field-hint {
+    color: var(--tonMuted, #989cb4);
+    font-size: .86em;
+}
+
+#ton-store .ton-store-toggle {
+    flex-direction: row !important;
+    align-items: center;
+    gap: 10px !important;
+    cursor: pointer;
+    color: var(--tonText, #f1f1f1) !important;
+}
+
+#ton-store .ton-store-toggle input {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    accent-color: var(--tonAccent, #c084fc);
+}
+
+#ton-store .ton-store-sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+#ton-store .ton-store-btn {
+    all: unset;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+#ton-store .ton-store-btn[disabled] {
+    opacity: .55;
+    cursor: default;
+}
+
+#ton-store .ton-store-btn-primary {
+    background: var(--tonAccent, #c084fc);
+    color: var(--tonAccentInk, #16081f);
+}
+
+#ton-store .ton-store-btn-primary:hover {
+    filter: brightness(1.08);
+}
+
+#ton-store .ton-store-btn-ghost {
+    background: var(--tonCard, #1b1b1f);
+    border: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+    color: var(--tonText, #f1f1f1);
+    font-weight: 600;
+}
+
+#ton-store .ton-store-btn-ghost:hover {
+    background: #26262b;
+}
+
+#ton-store .ton-store-sheet-hint {
+    margin: 10px 0 0;
+    color: var(--tonMuted, #989cb4);
+    font-size: .88em;
+    line-height: 1.75;
+}
+
+#ton-store .ton-store-cloud-locked {
+    padding: 12px 14px;
+    border-radius: var(--tonRadius, 16px);
+    background: var(--tonCard, #1b1b1f);
+    border: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+}
+
+#ton-store .ton-store-sync-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border-radius: var(--tonRadius, 16px);
+    background: var(--tonCard, #1b1b1f);
+    border: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+}
+
+#ton-store .ton-store-sync-dot {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    border-radius: 50%;
+    background: #555;
+}
+
+#ton-store .ton-store-sync-dot[data-on="true"] {
+    background: var(--tonAccent, #c084fc);
+    box-shadow: 0 0 10px rgba(192, 132, 252, .6);
+}
+
+#ton-store .ton-store-sync-status strong {
+    display: block;
+}
+
+#ton-store .ton-store-sync-status div span {
+    color: var(--tonMuted, #989cb4);
+    font-size: .88em;
+}
+
+#ton-store .ton-store-sync-progress {
+    margin: 0;
+    min-height: 1.4em;
+    color: var(--tonMuted, #989cb4);
+    font-size: .9em;
+}
+
+/* ── toasts ────────────────────────────────────────────────── */
+#ton-store .ton-store-toasts {
+    position: fixed;
+    inset: auto 0 24px 0;
+    z-index: 3400;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+}
+
+#ton-store .ton-store-toast {
+    pointer-events: auto;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--tonCard, #1b1b1f);
+    border: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+    color: var(--tonText, #f1f1f1);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .55);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .2s ease, transform .2s ease;
+}
+
+#ton-store .ton-store-toast.is-in {
+    opacity: 1;
+    transform: none;
+}
+
+#ton-store .ton-store-toast.is-success {
+    border-color: rgba(192, 132, 252, .55);
+}
+
+#ton-store .ton-store-toast.is-error {
+    border-color: rgba(255, 90, 90, .6);
+    color: #ffd7d7;
+}
+
+/* ── SillyTavern's Extensions panel entry ──────────────────── */
+.soraya-store-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.soraya-store-settings-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.soraya-store-settings-hint {
+    opacity: .75;
+}
+
+/* ── Phone layout: keep the store page inside the theme's bottom bar ──────────
+   On phones the theme turns the sidebar into a fixed bottom bar and hides
+   `.ton-hero` on its own pages. The store page reuses those building blocks, so
+   it needs the same bottom offset plus a compact hero (title + actions). */
+@media (max-width: 700px) {
+    #ton-store {
+        bottom: var(--tonMobileNav, calc(64px + env(safe-area-inset-bottom, 0px)));
+        padding-bottom: 20px;
+    }
+
+    #ton-store .ton-store-hero {
+        display: flex;
+        min-height: 0;
+        border-bottom: 1px solid var(--tonBorder, rgba(255, 255, 255, .09));
+    }
+
+    #ton-store .ton-store-hero .ton-hero-text {
+        max-width: none;
+        padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px 14px;
+    }
+
+    #ton-store .ton-hero h1 {
+        font-size: 1.5em;
+        margin-bottom: 6px;
+    }
+
+    #ton-store .ton-hero p {
+        font-size: .95em;
+        margin-bottom: 12px;
+    }
+
+    #ton-store .ton-store-actions {
+        gap: 8px;
+    }
+
+    #ton-store .ton-store-action {
+        padding: 9px 16px;
+        font-size: .9em;
+    }
+}

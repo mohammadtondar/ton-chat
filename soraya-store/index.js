@@ -199,6 +199,12 @@ async function handleImport(item) {
 
 function addMenuButton() {
     if (!isEnabled()) return true;
+    // Inside the Soraya theme the store is a first-class part of the sidebar,
+    // so it must not also appear as a generic SillyTavern extension entry.
+    if (isThemeActive()) {
+        document.getElementById(MENU_ID)?.remove();
+        return true;
+    }
     if (document.getElementById(MENU_ID)) return true;
     const menu = document.getElementById('extensionsMenu');
     if (!menu) return false;
@@ -219,8 +225,34 @@ function addMenuButton() {
     return true;
 }
 
+function isThemeActive() {
+    return document.body.classList.contains('ton-layout') && Boolean(document.getElementById('ton-side'));
+}
+
+/** The theme can finish building after the store: drop the fallback menu entry once it does. */
+function watchThemeForMenu() {
+    if (isThemeActive()) {
+        document.getElementById(MENU_ID)?.remove();
+        document.getElementById(SIDEBAR_ID)?.remove();
+        return;
+    }
+    const observer = new MutationObserver(() => {
+        if (!document.body.classList.contains('ton-layout')) return;
+        document.getElementById(MENU_ID)?.remove();
+        document.getElementById(SIDEBAR_ID)?.remove();
+        observer.disconnect();
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+}
+
 function addSidebarButton() {
     if (!isEnabled()) return true;
+    // Soraya's Explore page already shows the store shelves; a second sidebar
+    // entry would duplicate the same destination.
+    if (isThemeActive()) {
+        document.getElementById(SIDEBAR_ID)?.remove();
+        return true;
+    }
     if (document.getElementById(SIDEBAR_ID)) return true;
     const sidebar = document.querySelector('#ton-side .ton-nav-main');
     if (!sidebar) return false;
@@ -292,6 +324,8 @@ function addSettingsPanel() {
 function applyVisibility() {
     const input = document.getElementById(ENABLED_ID);
     if (input) input.checked = isEnabled();
+    store?.setEnabled?.(isEnabled());
+    announceChange();
 
     if (isEnabled()) {
         whenMenuReady(addMenuButton);
@@ -302,6 +336,15 @@ function applyVisibility() {
     store?.close();
     document.getElementById(MENU_ID)?.remove();
     document.getElementById(SIDEBAR_ID)?.remove();
+}
+
+/** Tells the theme to refresh its store shelves. */
+function announceChange() {
+    try {
+        document.dispatchEvent(new CustomEvent('soraya-store-change'));
+    } catch (error) {
+        console.warn('[soraya-store] could not announce change', error);
+    }
 }
 
 function scheduleAutoPush() {
@@ -377,6 +420,7 @@ async function init() {
 
     globalThis.sorayaStore = store;
     applyVisibility();
+    watchThemeForMenu();
     whenMenuReady(addSettingsPanel);
 
     // The theme's own navigation must take the page back from the store.

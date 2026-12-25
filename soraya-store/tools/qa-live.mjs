@@ -2,9 +2,10 @@
 /**
  * Live smoke test against the running SillyTavern instance.
  *
- * Opens the store, checks that the real catalog renders, opens the sync sheet
- * and runs "آزمایش اتصال" against the configured edge endpoint. It never
- * creates, edits or deletes chats.
+ * Opens the store, checks that the real catalog renders, and (when the cloud
+ * panel is not locked) opens the sync sheet and runs "آزمایش اتصال" against the
+ * configured edge endpoint. In locked mode it asserts that the settings/cloud
+ * entries are hidden from the user. It never creates, edits or deletes chats.
  *
  *   $env:PLAYWRIGHT_MODULE = "file:///.../playwright/index.mjs"
  *   node qa-live.mjs                       # http://127.0.0.1:8000
@@ -74,44 +75,50 @@ check('catalog renders cards', cards > 0, `${cards} cards`);
 const title = await page.locator('#soraya-title').textContent();
 check('store title', (title || '').includes('صندوقچه ثریا'), title || '');
 
-await page.click('[data-action="sync"]');
-await page.waitForSelector('.soraya-sync-status, .ton-store-sync-status', { timeout: 15000 });
-check('sync sheet opens', true);
+const syncButton = page.locator('[data-action="sync"]');
+const settingsButton = page.locator('[data-action="settings"]');
+const lockedMode = (await syncButton.count()) === 0;
+check('cloud settings hidden from users', lockedMode && (await settingsButton.count()) === 0,
+    lockedMode ? '' : 'settings/sync entry still visible');
 
-const locked = await page.locator('.soraya-cloud-locked, .ton-store-cloud-locked').count();
-const endpointField = page.locator('.soraya-sheet-form input[type="url"], .ton-store-sheet-form input[type="url"]');
-const endpoint = (await endpointField.count())
-    ? await endpointField.inputValue()
-    : await page.evaluate(() => window.sorayaStore?.sync?.settings?.endpoint || '');
-check('endpoint configured', endpoint.startsWith('https://'), endpoint);
-check('cloud settings locked for users', locked > 0, locked ? '' : 'lock note missing');
+if (!lockedMode) {
+    await syncButton.click();
+    await page.waitForSelector('.soraya-sync-status, .ton-store-sync-status', { timeout: 15000 });
+    check('sync sheet opens', true);
 
-await page.getByRole('button', { name: 'آزمایش اتصال' }).click();
-await page.waitForFunction(
-    () => (document.querySelector('.soraya-sync-progress, .ton-store-sync-progress')?.textContent || '').includes('اتصال برقرار است'),
-    null,
-    { timeout: 45000 },
-).catch(() => {});
-const progress = (await page.locator('.soraya-sync-progress, .ton-store-sync-progress').textContent()) || '';
-check('edge ping succeeds', progress.includes('اتصال برقرار است'), progress);
+    const endpointField = page.locator('.soraya-sheet-form input[type="url"], .ton-store-sheet-form input[type="url"]');
+    const endpoint = (await endpointField.count())
+        ? await endpointField.inputValue()
+        : await page.evaluate(() => window.sorayaStore?.sync?.settings?.endpoint || '');
+    check('endpoint configured', endpoint.startsWith('https://'), endpoint);
 
-if (push) {
-    await page.getByRole('button', { name: 'فرستادن همه' }).click();
+    await page.getByRole('button', { name: 'آزمایش اتصال' }).click();
     await page.waitForFunction(
-        () => /فرستاده شد|از قبل همگام|خطا/.test(document.querySelector('.soraya-sync-progress, .ton-store-sync-progress')?.textContent || ''),
+        () => (document.querySelector('.soraya-sync-progress, .ton-store-sync-progress')?.textContent || '').includes('اتصال برقرار است'),
         null,
-        { timeout: 120000 },
+        { timeout: 45000 },
     ).catch(() => {});
-    const summary = (await page.locator('.soraya-sync-progress, .ton-store-sync-progress').textContent()) || '';
-    check('push all completes', /فرستاده شد|از قبل همگام/.test(summary), summary);
-    const passwordField = page.locator('.soraya-sheet-form input[type="password"], .ton-store-sheet-form input[type="password"]');
-    const token = (await passwordField.count())
-        ? await passwordField.inputValue()
-        : await page.evaluate(() => window.sorayaStore?.sync?.settings?.token || '');
-    const remote = await fetch(`${endpoint}/v1/manifest?prefix=chats`, {
-        headers: { authorization: `Bearer ${token}` },
-    }).then((response) => response.json()).catch(() => ({ objects: [] }));
-    check('manifest lists uploaded chats', (remote.objects || []).length > 0, `${(remote.objects || []).length} objects`);
+    const progress = (await page.locator('.soraya-sync-progress, .ton-store-sync-progress').textContent()) || '';
+    check('edge ping succeeds', progress.includes('اتصال برقرار است'), progress);
+
+    if (push) {
+        await page.getByRole('button', { name: 'فرستادن همه' }).click();
+        await page.waitForFunction(
+            () => /فرستاده شد|از قبل همگام|خطا/.test(document.querySelector('.soraya-sync-progress, .ton-store-sync-progress')?.textContent || ''),
+            null,
+            { timeout: 120000 },
+        ).catch(() => {});
+        const summary = (await page.locator('.soraya-sync-progress, .ton-store-sync-progress').textContent()) || '';
+        check('push all completes', /فرستاده شد|از قبل همگام/.test(summary), summary);
+        const passwordField = page.locator('.soraya-sheet-form input[type="password"], .ton-store-sheet-form input[type="password"]');
+        const token = (await passwordField.count())
+            ? await passwordField.inputValue()
+            : await page.evaluate(() => window.sorayaStore?.sync?.settings?.token || '');
+        const remote = await fetch(`${endpoint}/v1/manifest?prefix=chats`, {
+            headers: { authorization: `Bearer ${token}` },
+        }).then((response) => response.json()).catch(() => ({ objects: [] }));
+        check('manifest lists uploaded chats', (remote.objects || []).length > 0, `${(remote.objects || []).length} objects`);
+    }
 }
 
 await page.screenshot({ path: shot, fullPage: false }).catch(() => {});
